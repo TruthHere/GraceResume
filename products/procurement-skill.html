@@ -5,22 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f5f4" />
   <meta name="color-scheme" content="light" />
-  <title>项目直采包管理 Skill · Grace He</title>
+  <title>供应商管理 Skill · Grace He</title>
   <style>
-    html{background:#f5f5f4;color-scheme:light}body{margin:0;background:#f5f5f4;color:#1c1c1c;-webkit-text-size-adjust:100%}.product-page{max-width:720px;margin:0 auto;padding:2.5rem 1.5rem 4rem;min-height:100vh}.product-placeholder{padding:1rem;background:#f5f5f4;color:#5a5a5a;border:1px dashed #e5e5e3;border-radius:6px}
+    html{background:#f5f5f4;color-scheme:light}body{margin:0;background:#f5f5f4;color:#1c1c1c;-webkit-text-size-adjust:100%}.product-page{max-width:720px;margin:0 auto;padding:2.5rem 1.5rem 4rem;min-height:100vh}
   </style>
   <link rel="stylesheet" href="../css/critical.css?v=2" />
   <link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../assets/fonts/noto-serif-sc-subset.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="../css/fonts-inter.css?v=1" />
   <link rel="stylesheet" href="../css/fonts-noto.css?v=4" />
-  <link rel="stylesheet" href="../css/style.css?v=12" />
-  <link rel="stylesheet" href="../css/product.css?v=35" />
+  <link rel="stylesheet" href="../css/style.css?v=25" />
+  <link rel="stylesheet" href="../css/product.css?v=36" />
   <script src="../js/page-path.js?v=1"></script>
   <link rel="stylesheet" href="../css/layout-overrides.css?v=2" />
   <script src="../js/load-dev-tools.js?v=1"></script>
 </head>
 <body data-lang="zh">
+  <script src="../js/lang-boot.js?v=1"></script>
   <div class="lang-switcher">
     <button type="button" class="lang-switcher-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Language">
       <span class="lang-switcher-current">中文</span>
@@ -31,18 +32,47 @@
       <li role="presentation"><button type="button" role="option" data-lang="en" aria-selected="false">EN</button></li>
     </ul>
   </div>
-  <article class="product-page">
+  <article class="product-page product-page--showcase">
     <a href="../index.html" class="back-link" data-zh="← 返回简历" data-en="← Back to Resume">← 返回简历</a>
     <header class="product-header">
-      <h1 data-zh="项目直采包管理 Skill" data-en="Direct Procurement Package Management Skill">项目直采包管理 Skill</h1>
+      <h1 data-zh="供应商管理 Skill" data-en="Supplier Management Skill">供应商管理 Skill</h1>
       <p class="product-tag">Vibe Coding · Cursor Agent Skill</p>
       <div class="product-meta">
         <span>Cursor Skill</span>
-        <span data-zh="采购管理" data-en="Procurement">采购管理</span>
+        <span data-zh="工程项目管理提效" data-en="PM Efficiency">工程项目管理提效</span>
+        <span data-zh="AI 辅助办公" data-en="AI-Assisted Office Work">AI 辅助办公</span>
       </div>
+      <p class="product-repo zh-only">采购包履约、请款、变更与出账预测的完整代码及说明，已公开于 <a class="product-link" href="https://github.com/TruthHere/PMskill_VendorMngmt/tree/main" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>。</p>
+      <p class="product-repo en-only">The full source and notes — package fulfillment, claims, changes, and the cash-out forecast — are published in this <a class="product-link" href="https://github.com/TruthHere/PMskill_VendorMngmt/tree/main" target="_blank" rel="noopener noreferrer">GitHub repository</a>.</p>
     </header>
-    <p class="product-placeholder zh-only">正在积极思考开发中……</p>
-    <p class="product-placeholder en-only">Actively shaping the approach — in development……</p>
+
+    <div class="product-story">
+      <section class="product-story-block">
+        <p class="product-story-label">Why</p>
+        <h2 class="product-story-lead zh-only">直采包一多，询价、下单、请款、变更全散在邮件和表格里。下一笔该请了、这个月还要付多少，靠人记。</h2>
+        <h2 class="product-story-lead en-only">Once direct-procurement packages pile up, quotes, orders, claims, and changes live in email and spreadsheets. The next claim, and what is still due this month, depends on someone remembering.</h2>
+        <p class="zh-only">大型项目里采购包众多，付款节点细、变更也频繁且常有互相关联。正式往来都在邮件里，台账靠 Excel 手工维护。人一忙，容易漏请款、漏跟变更，也说不清未来几个月供应商侧还要出多少账。我要的不是再开一套申报系统，而是跟着现在写信、抄送的习惯，把该记的账和该提醒的节点接住。</p>
+        <p class="en-only">On large projects there are many procurement packages, payment milestones are fine-grained, and changes are frequent and often tied to each other. Formal correspondence stays in email; the register is still maintained by hand in Excel. When the week gets busy, a claim gets missed, a change stalls, and nobody can say how much is still due to vendors over the coming months. I did not need another submission portal. I needed something that follows the existing habit — write the email, copy the project address — and keeps the register and the reminders.</p>
+      </section>
+
+      <section class="product-story-block">
+        <p class="product-story-label">What</p>
+        <h2 class="product-story-lead zh-only">一套跟着邮件走的供应商管理技能：人继续写信，系统在后面分拣、记账、提醒。</h2>
+        <h2 class="product-story-lead en-only">A supplier-management skill that follows the mail: people keep writing emails; the system sorts, records, and reminds behind them.</h2>
+        <p class="zh-only">每个项目绑一个专用邮箱，各方正式往来抄送即可。收到的信先分类，再分别推进建项、采购包履约、请款和变更。过程中留下采购包状态台账、履约条件卡片、关键节点时间线、请款申请页、变更台账，以及按月的供应商出账预测和项目通讯录。请款只有客户批复才计入已请；变更和主台账分开记；出账预测只读上游，不改账。</p>
+        <p class="en-only">Each project is tied to a dedicated mailbox; formal mail is copied there. Incoming mail is sorted first, then routed into project setup, package fulfillment, claims, or changes. Along the way it keeps a package status register, a fulfillment card, a milestone timeline, a claim form, a change log, a monthly vendor cash-out forecast, and a project directory. A claim counts as requested only after client approval. Changes stay off the main register. The cash-out forecast only reads upstream records — it does not rewrite them.</p>
+      </section>
+
+      <section class="product-story-block">
+        <p class="product-story-label">How</p>
+        <h2 class="product-story-lead zh-only">把岗位上反复做的判断写成规则，用 Cursor 做成能在项目里反复调用的 Skill。</h2>
+        <h2 class="product-story-lead en-only">Turned the judgments I repeat on the job into rules, then built them with Cursor into a skill the project can call again.</h2>
+        <p class="zh-only">我先按真实工作流切开：建项目、建采购包、请款、变更各管一段，谁先谁后单独写成编排说明。邮件是入口，不要求同事改掉写信的习惯。每一段只写自己的账——请款不改定付款比例，变更不改主台账，现金流不猜缺日期的金额。没有编程背景，用 Cursor 把这些规则做成可反复调用的技能，在项目文件夹里直接跑。</p>
+        <p class="en-only">I split the real workflow first: project setup, package creation, claims, and changes each own one stretch, with a separate note on what runs before what. Email stays the front door, so colleagues do not have to change how they write. Each stretch only writes its own record — claims do not reset payment splits, changes do not touch the main register, and the cash forecast does not guess amounts when a date is missing. With no programming background, I built those rules in Cursor into a skill that runs inside the project folder.</p>
+        <p class="product-story-highlight zh-only">按现有邮件习惯接入，不另起一套流程。仍在真实项目场景里打磨。</p>
+        <p class="product-story-highlight en-only">It plugs into the existing email habit instead of a new process. Still being refined on live project work.</p>
+      </section>
+    </div>
   </article>
   <script src="../js/main.js?v=3"></script>
 </body>

@@ -93,6 +93,13 @@ body[data-lang="en"] .product-section h2 {
   font-weight: 500;
 }
 
+.product-repo {
+  margin: 0.85rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
 .product-placeholder {
   font-size: 0.85rem;
   color: var(--muted);
