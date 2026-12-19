@@ -1,0 +1,4289 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>采购包管理 · AI Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Noto+Sans+SC:wght@500;700;900&amp;family=Space+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+/* ===========================================
+   THEME
+   整套 Noto / Archivo / Space Grotesk。
+   =========================================== */
+:root {
+    --stage-bg: #1A1214;
+    --slide-bg: #FFFFFF;
+    --paper: #FFFFFF;
+    --wine: #6E2433;
+    --ink: #1F1716;
+    --mute: #8A736E;
+    --hair: #EADDD9;
+    --blush: #F6EEEB;
+    --font-display: "Noto Sans SC", "Archivo Black", sans-serif;
+    --font-num: "Archivo Black", "Noto Sans SC", sans-serif;
+    --font-body: "Noto Sans SC", "Space Grotesk", sans-serif;
+    --font-latin: "Space Grotesk", "Noto Sans SC", sans-serif;
+    --font-apple: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur: 0.7s;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   FIXED 16:9 STAGE
+   =========================================== */
+html, body {
+    width: 100%; height: 100%; margin: 0; overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+.deck-viewport {
+    position: fixed; inset: 0; overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+.deck-stage {
+    position: absolute; left: 0; top: 0;
+    width: 1920px; height: 1080px;
+    overflow: hidden; transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+.slide {
+    position: absolute; inset: 0;
+    width: 1920px; height: 1080px; overflow: hidden;
+    display: block; visibility: hidden; opacity: 0;
+    pointer-events: none; background: var(--paper);
+    color: var(--ink); font-family: var(--font-body);
+    transform: scale(0.985);
+    transition: opacity 0.45s var(--ease), transform 0.55s var(--ease), visibility 0.45s;
+}
+.slide.active, .slide.visible {
+    visibility: visible; opacity: 1; pointer-events: auto; z-index: 1;
+    transform: scale(1);
+}
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+@media print {
+    html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+    .deck-viewport { position: static; overflow: visible; background: #fff; }
+    .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+    .slide {
+        position: relative; display: block !important;
+        visibility: visible !important; opacity: 1 !important;
+        pointer-events: auto !important; transform: none !important;
+        width: 1920px; height: 1080px;
+        break-after: page; page-break-after: always;
+    }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .edit-hotzone, .edit-toggle, .progress { display: none !important; }
+    .deck-stage::before { display: none; }
+    .slide::before {
+        content: "";
+        display: block;
+        position: absolute; left: 0; top: 0; bottom: 0;
+        width: 16px; background: var(--wine);
+    }
+    .how-walk .how-step,
+    .how-walk .how-note {
+        visibility: visible !important;
+        opacity: 1 !important;
+        animation: none !important;
+    }
+    .how-walk .how-step { display: flex !important; flex-direction: column !important; }
+    .how-walk .how-note { display: block !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+    .slide { transform: none !important; }
+    .tagline-bridge.moving { transition: none !important; }
+    .tagline-bridge em.ai-wiggle,
+    .slogan-slide .mega em.ai-wiggle { animation: none !important; }
+}
+
+/* ===========================================
+   CHROME
+   =========================================== */
+.deck-stage::before {
+    content: "";
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 16px; background: var(--wine);
+    z-index: 8;
+    pointer-events: none;
+}
+.slide::before { content: none; }
+.frame {
+    position: absolute; inset: 0;
+    padding: 56px 96px 64px 104px;
+}
+.kicker {
+    font-family: var(--font-latin);
+    font-size: 20px; font-weight: 500;
+    color: var(--mute); letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.rule {
+    width: 160px; height: 10px; background: var(--wine); margin: 28px 0 0;
+}
+
+/* ===========================================
+   REVEAL + MOTION
+   =========================================== */
+.reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.reveal-left {
+    opacity: 0;
+    transform: translateX(-28px);
+    transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.reveal-scale {
+    opacity: 0;
+    transform: scale(0.94);
+    transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.slide.visible .reveal,
+.slide.visible .reveal-left,
+.slide.visible .reveal-scale {
+    opacity: 1; transform: none;
+}
+.d1 { transition-delay: 0.05s; }
+.d2 { transition-delay: 0.14s; }
+.d3 { transition-delay: 0.24s; }
+.d4 { transition-delay: 0.34s; }
+.d5 { transition-delay: 0.44s; }
+.d6 { transition-delay: 0.54s; }
+.d7 { transition-delay: 0.64s; }
+.d8 { transition-delay: 0.74s; }
+
+/* ===========================================
+   TITLE
+   =========================================== */
+.title-slide .hero { margin-top: 210px; max-width: 1500px; }
+.title-slide h1 {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 88px;
+    line-height: 1.12;
+    letter-spacing: 0;
+    color: var(--wine);
+}
+.title-slide .tagline {
+    margin-top: 28px;
+    font-family: var(--font-latin);
+    font-size: 40px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--ink);
+    letter-spacing: 0;
+}
+.title-slide .tagline em {
+    font-style: normal;
+    color: var(--wine);
+    font-weight: 900;
+}
+/* 封面标语 → 第二页：先平移到中，再放大 */
+.tagline-bridge {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 40;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    max-width: 1600px;
+    font-family: var(--font-latin);
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: 0;
+    color: var(--ink);
+    text-align: left;
+    white-space: normal;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    display: inline-block;
+    width: max-content;
+    transform-origin: 0 0;
+}
+.tagline-bridge.on {
+    opacity: 1;
+    visibility: visible;
+}
+.tagline-bridge em {
+    font-style: normal;
+    color: var(--wine);
+    font-weight: 900;
+    display: inline-block;
+    transform-origin: center;
+}
+.tagline-bridge em.ai-wiggle,
+.slogan-slide .mega em.ai-wiggle {
+    animation: aiWiggle 0.7s var(--ease);
+}
+.tagline-bridge em.matter-pop,
+.slogan-slide .mega em.matter-pop {
+    animation: matterPop 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes matterPop {
+    0% { transform: scale(1); }
+    42% { transform: scale(1.12); }
+    100% { transform: scale(1); }
+}
+@keyframes aiWiggle {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-3.5deg); }
+    50% { transform: rotate(3.5deg); }
+    75% { transform: rotate(-1.5deg); }
+}
+.title-slide.is-bridging .hero > :not(.tagline) {
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+.title-slide .tagline.is-lent {
+    opacity: 0 !important;
+}
+.slogan-slide {
+    background: var(--paper);
+}
+.slogan-slide .frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+.slogan-slide .mega {
+    max-width: 1600px;
+    margin: 0;
+    font-family: var(--font-latin);
+    font-size: 92px;
+    font-weight: 500;
+    line-height: 1.28;
+    letter-spacing: 0;
+    color: var(--ink);
+    text-align: center;
+}
+.slogan-slide .mega.is-waiting { opacity: 0; }
+.pic-slide { background: #fff; }
+.pic-slide img {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    height: 100%;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    transform: translate(-50%, -50%);
+}
+.slogan-slide .mega em {
+    font-style: normal;
+    color: var(--wine);
+    font-weight: 900;
+    display: inline-block;
+    transform-origin: center;
+}
+.end-line.visible .mega {
+    animation: endLineIn 1.8s var(--ease) 0.12s both;
+}
+@keyframes endLineIn {
+    from {
+        opacity: 0;
+        filter: blur(9px);
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        filter: blur(0);
+        transform: none;
+    }
+}
+
+.member-slide .frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.member-slide .member-line {
+    margin: 0;
+    max-width: 1560px;
+    font-family: var(--font-latin);
+    font-size: 84px;
+    font-weight: 500;
+    line-height: 1.22;
+    color: var(--ink);
+    text-align: center;
+}
+.member-slide .member-line em {
+    font-style: normal;
+    color: var(--wine);
+    font-weight: 900;
+}
+
+/* Bigger Picture：三条业务线归类 */
+.lines-page .frame {
+    display: flex;
+    flex-direction: column;
+}
+.lines-page h2 {
+    margin-top: 10px;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 52px;
+    line-height: 1.15;
+    color: var(--wine);
+}
+.lines-page .quiet {
+    margin-top: 10px;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--mute);
+}
+.lines-page .quiet em {
+    font-style: normal;
+    color: var(--wine);
+    font-weight: 900;
+}
+.lines-grid {
+    margin-top: 28px;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.1fr 1.2fr 0.85fr;
+    gap: 20px;
+    list-style: none;
+}
+.lines-grid > li {
+    border: 2px solid var(--wine);
+    background: #fff;
+    padding: 22px 20px 20px;
+    display: flex;
+    flex-direction: column;
+}
+.lines-grid .lab {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--mute);
+    font-family: var(--font-latin);
+}
+.lines-grid .ttl {
+    display: block;
+    margin-top: 6px;
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--wine);
+    line-height: 1.2;
+}
+.lines-grid .note {
+    display: block;
+    margin-top: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--mute);
+    line-height: 1.35;
+}
+.lines-grid .bullets {
+    margin-top: 16px;
+    list-style: none;
+    flex: 1;
+}
+.lines-grid .bullets li {
+    position: relative;
+    padding: 8px 0 8px 18px;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--ink);
+    border-bottom: 1px solid var(--hair);
+}
+.lines-grid .bullets li:last-child { border-bottom: 0; }
+.lines-grid .bullets li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.95em;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--wine);
+}
+.lines-grid .bullets li.done { color: var(--wine); }
+.lines-page .mod-foot {
+    margin-top: 18px;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--ink);
+}
+.lines-page .mod-foot em {
+    font-style: normal;
+    color: var(--wine);
+    font-weight: 900;
+}
+
+.title-slide .skills {
+    margin-top: 36px;
+    font-family: var(--font-latin);
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--mute);
+}
+.title-slide .hero > .rule {
+    margin-top: 22px;
+}
+.title-slide .by {
+    margin-top: 48px;
+    font-family: var(--font-latin);
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--mute);
+}
+
+/* ===========================================
+   WHY
+   =========================================== */
+.why h2 {
+    margin-top: 28px;
+    font-family: var(--font-display);
+    font-weight: 900; font-size: 64px;
+    line-height: 1.15; color: var(--wine); letter-spacing: 0;
+}
+.why .hits {
+    margin: 28px 0 0; list-style: none;
+}
+.why .hits li {
+    font-size: 30px; font-weight: 700; line-height: 1.4;
+    color: var(--ink); padding: 10px 0 10px 28px; position: relative;
+}
+.why .hits li::before {
+    content: "";
+    position: absolute; left: 0; top: 1.05em;
+    width: 12px; height: 12px; border-radius: 50%; background: var(--wine);
+}
+.why .hits .hl {
+    font-style: normal;
+    color: var(--wine);
+    font-weight: 900;
+}
+.why .block2 { margin-top: 56px; }
+.why .line {
+    margin-top: 24px;
+    display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center;
+    font-size: 30px; font-weight: 700; color: var(--ink);
+}
+.why .chip {
+    display: inline-flex; align-items: center;
+    padding: 10px 18px; border: 2px solid var(--wine);
+    background: var(--blush); color: var(--wine);
+    font-size: 26px; font-weight: 900; letter-spacing: 0;
+}
+.why .cons {
+    margin-top: 48px;
+    list-style: none;
+}
+.why .cons li {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--ink);
+    padding: 14px 0;
+}
+.why .cons .x {
+    flex: 0 0 auto;
+    width: 46px;
+    height: 46px;
+    margin-top: 4px;
+    border: 3px solid var(--wine);
+    border-radius: 50%;
+    color: var(--wine);
+    font-size: 26px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+/* 为什么采用 Skill：四维对比表 */
+.why-skill .frame {
+    display: flex;
+    flex-direction: column;
+}
+.why-skill h2 { margin-top: 8px; font-size: 56px; flex: 0 0 auto; }
+.why-skill .why-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+.why-skill .why-back {
+    appearance: none;
+    border: 2px solid var(--wine);
+    background: #fff;
+    color: var(--wine);
+    font-family: var(--font-body);
+    font-size: 20px;
+    font-weight: 700;
+    padding: 8px 18px;
+    cursor: pointer;
+}
+.why-skill .why-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-top: 10px;
+}
+.why-skill .why-head .hook { margin-top: 0; flex: 1 1 auto; }
+.why-skill .hook {
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: 0;
+}
+.why-skill .why-toggle {
+    appearance: none;
+    flex: 0 0 auto;
+    border: 2px solid var(--wine);
+    background: var(--wine);
+    color: #fff;
+    font-family: var(--font-body);
+    font-size: 20px;
+    font-weight: 700;
+    padding: 12px 22px;
+    cursor: pointer;
+}
+.why-skill.show-words .why-toggle {
+    background: #fff;
+    color: var(--wine);
+}
+.why-skill .hook em {
+    font-style: normal;
+    color: var(--wine);
+}
+.why-skill .cmp-wrap {
+    /* 左右与下边留白同宽；表格吃掉中间剩余高度 */
+    margin: 28px 56px 56px;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+}
+.why-skill .cmp {
+    width: 100%;
+    height: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    border: 3px solid var(--wine);
+    overflow: visible;
+}
+.why-skill .cmp th,
+.why-skill .cmp td {
+    border-right: 3px solid var(--wine);
+    border-bottom: 3px solid var(--wine);
+    padding: 10px 12px;
+    vertical-align: middle;
+    text-align: center;
+}
+.why-skill .cmp tr > *:last-child { border-right: 0; }
+.why-skill .cmp tbody tr:last-child > * { border-bottom: 0; }
+.why-skill .cmp thead { overflow: visible; }
+.why-skill .cmp thead tr { overflow: visible; height: 10%; }
+.why-skill .cmp thead th {
+    padding: 14px 12px;
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--ink);
+    background: #fff;
+}
+.why-skill .cmp thead th.dim {
+    background: #fff;
+    color: transparent;
+}
+.why-skill .cmp thead th.pick {
+    background: var(--blush);
+    color: var(--wine);
+}
+.why-skill .cmp tbody tr { height: 11.25%; }
+.why-skill .cmp tbody th {
+    width: 28%;
+    text-align: left;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--ink);
+    background: #fffaf8;
+    padding: 8px 12px 8px 16px;
+    line-height: 1.2;
+}
+.why-skill .cmp tbody th .dim-note {
+    display: block;
+    margin-top: 3px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--mute);
+    line-height: 1.3;
+}
+.why-skill .cmp tbody td {
+    background: #fff;
+    padding: 8px 10px;
+}
+.why-skill .cmp tbody td.pick {
+    background: var(--blush);
+}
+.why-skill .cmp col.row-name { width: 26%; }
+.why-skill .cmp col.star { width: 18%; }
+.why-skill .cmp col.pick { width: 38%; }
+.why-skill .cmp .say {
+    display: none;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.28;
+    color: var(--ink);
+}
+.why-skill.show-words .cmp td.pick .mark { display: none; }
+.why-skill.show-words .cmp td.pick .say { display: block; }
+.why-skill .cmp .mark {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-size: 0;
+    line-height: 0;
+    color: transparent;
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12);
+}
+.why-skill .cmp .mark.go { background: #2F9E44; }
+.why-skill .cmp .mark.mid { background: #E8B339; }
+.why-skill .cmp .mark.stop { background: #C92A2A; }
+
+/* ===========================================
+   WHAT / MAP
+   大块 = 平行领域；功能点 = 横向便签
+   默认无差别；点按钮后本次便签打勾，其余略淡
+   =========================================== */
+.map h2 {
+    margin-top: 8px;
+    font-family: var(--font-display);
+    font-weight: 900; font-size: 48px;
+    line-height: 1.15; color: var(--wine); letter-spacing: 0;
+}
+.map-note {
+    margin-top: 6px; font-size: 18px; font-weight: 500; color: var(--mute);
+}
+.map-grid {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    list-style: none;
+}
+.map-grid > li {
+    position: relative;
+    min-height: 0;
+    padding: 16px 16px 14px;
+    border: 1px solid var(--hair);
+    background: var(--blush);
+    display: flex;
+    flex-direction: column;
+}
+.map-grid > li::before {
+    content: "";
+    position: absolute; left: 0; top: 0; right: 0; height: 5px; background: var(--wine);
+}
+.map-grid strong {
+    display: block; font-size: 24px; font-weight: 900;
+    color: var(--ink); letter-spacing: 0; line-height: 1.2;
+}
+.map-grid .en {
+    display: block; margin-top: 2px;
+    font-family: var(--font-latin); font-size: 13px; color: var(--wine);
+}
+/* 功能点：横向便签 */
+.map-grid .points {
+    margin-top: 10px;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex: 1;
+    align-content: flex-start;
+}
+.map-grid .points li {
+    position: relative;
+    flex: 1 1 calc(50% - 8px);
+    min-width: 100px;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border: 1px solid rgba(92, 26, 37, 0.12);
+    background: #fffdf8;
+    box-shadow: 1px 2px 0 rgba(92, 26, 37, 0.06);
+    border-radius: 2px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: 0;
+    line-height: 1.25;
+    transition: opacity 0.35s ease, transform 0.35s var(--ease), box-shadow 0.35s ease, border-color 0.35s ease, color 0.35s ease;
+}
+.map-grid .points li::before { display: none; }
+/* 预留：未来还能加的功能点 */
+.map-grid .points li.more {
+    border-style: dashed;
+    background: transparent;
+    color: var(--mute);
+    font-weight: 800;
+    font-size: 28px;
+    letter-spacing: 0.12em;
+    box-shadow: none;
+}
+/* 默认：本次便签跟别的一样，不露差别 */
+.map-grid .points li.done {
+    color: var(--ink);
+    font-weight: 700;
+    background: #fffdf8;
+    border: 1px solid rgba(92, 26, 37, 0.12);
+}
+.map-grid .points li.done::after { content: none; }
+.map-grid .skill-map {
+    margin-top: 10px;
+    font-family: var(--font-latin);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mute);
+    opacity: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: opacity 0.45s var(--ease), max-height 0.45s var(--ease);
+}
+.map-actions {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+.map-toggle {
+    appearance: none;
+    border: 2px solid var(--wine);
+    background: var(--wine);
+    color: #fff;
+    font-family: var(--font-body);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0;
+    padding: 12px 22px;
+    cursor: pointer;
+    transition: background 0.25s ease, color 0.25s ease, transform 0.2s ease;
+}
+.map-toggle:hover { transform: translateY(-1px); }
+.map-toggle:active { transform: none; }
+.map-toggle.is-on {
+    background: #fff;
+    color: var(--wine);
+}
+.map-foot {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: 0;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+    pointer-events: none;
+}
+.map-foot em {
+    font-style: normal;
+    color: var(--wine);
+}
+/* 点按后：未做便签淡下去；本次便签抬起 + 酒红对勾章 */
+.map.show-done .points li:not(.done):not(.more) {
+    opacity: 0.32;
+    filter: grayscale(0.15);
+}
+.map.show-done .points li.more {
+    opacity: 0.4;
+}
+.map.show-done .points li.done {
+    color: var(--wine);
+    font-weight: 900;
+    background: #fff;
+    border: 2px solid var(--wine);
+    box-shadow: 3px 4px 0 rgba(92, 26, 37, 0.14);
+    padding-top: 18px;
+    animation: noteStamp 0.5s var(--ease) both;
+}
+.map.show-done .points li.done::after {
+    content: "✓";
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--wine);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 900;
+    line-height: 22px;
+    text-align: center;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
+}
+.map.show-done .points li.done:nth-child(1) { animation-delay: 0.04s; }
+.map.show-done .points li.done:nth-child(2) { animation-delay: 0.12s; }
+.map.show-done .points li.done:nth-child(3) { animation-delay: 0.2s; }
+.map.show-done .points li.done:nth-child(4) { animation-delay: 0.28s; }
+.map.show-done .skill-map {
+    opacity: 1;
+    max-height: 40px;
+}
+.map.show-done .map-foot {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+}
+@keyframes noteStamp {
+    from { opacity: 0.5; transform: translateY(8px) scale(0.96); }
+    60% { transform: translateY(-2px) scale(1.02); }
+    to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .map.show-done .points li.done { animation: none; }
+}
+
+/* ===========================================
+   HOW / LEDGER
+   =========================================== */
+.ledger .frame {
+    display: flex;
+    flex-direction: column;
+}
+.ledger .name-row {
+    margin-top: 12px; display: flex; align-items: baseline; gap: 20px; flex-wrap: wrap;
+}
+.ledger h2 {
+    font-family: var(--font-display);
+    font-weight: 900; font-size: 60px; line-height: 1.1; color: var(--wine); letter-spacing: 0;
+}
+.ledger .skill-id {
+    font-family: var(--font-latin); font-size: 24px; font-weight: 600; color: var(--mute);
+}
+.method {
+    margin-top: 16px; font-size: 28px; font-weight: 700; color: var(--ink); letter-spacing: 0;
+}
+.method em { font-style: normal; color: var(--wine); }
+.ledger .body {
+    margin-top: 24px;
+    margin-bottom: 0;
+    display: grid; grid-template-columns: 1fr 420px; gap: 40px; align-items: start;
+}
+.ledger .body.single { grid-template-columns: 1fr; }
+.rows { list-style: none; }
+.rows li {
+    display: grid; grid-template-columns: 110px 1fr; gap: 20px;
+    align-items: baseline; border-top: 1px solid var(--hair);
+    padding: 14px 0 12px;
+}
+.rows li:last-child { border-bottom: 1px solid var(--hair); }
+.rows .lab {
+    font-size: 22px; font-weight: 900; color: var(--wine); letter-spacing: 0;
+}
+.rows .val {
+    font-size: 24px; font-weight: 700; color: var(--ink);
+    letter-spacing: 0; line-height: 1.35;
+}
+.callout {
+    border: 1px solid var(--wine); background: var(--blush);
+    padding: 28px 28px 24px; position: relative;
+}
+.callout::before {
+    content: ""; position: absolute; left: 0; top: 0; right: 0; height: 6px; background: var(--wine);
+}
+.callout .lab {
+    font-size: 18px; font-weight: 900; color: var(--wine); margin-bottom: 8px;
+}
+.callout .val {
+    font-size: 24px; font-weight: 700; color: var(--ink); line-height: 1.4; letter-spacing: 0;
+}
+.callout + .callout { margin-top: 18px; }
+/* 使用步骤：剩余高度上下均分；卡加宽加松，中间流线 */
+.ledger .steps-block {
+    flex: 0 0 auto;
+    width: 100%;
+    margin-top: auto;
+    margin-bottom: auto;
+}
+.ledger .steps {
+    list-style: none;
+    display: flex;
+    justify-content: stretch;
+    align-items: stretch;
+    gap: 0;
+    width: 100%;
+}
+.ledger .steps > li.step {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 188px;
+    padding: 24px 26px 22px;
+    border: 1px solid var(--hair);
+    background: #fff;
+}
+.ledger .steps > li.step::before {
+    content: "";
+    position: absolute; left: 0; top: 0; right: 0; height: 5px;
+    background: var(--wine);
+}
+.ledger .steps > li.flow-line {
+    flex: 0 0 52px;
+    align-self: center;
+    position: relative;
+    height: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+}
+.ledger .steps > li.flow-line::before {
+    content: none;
+}
+.ledger .steps > li.flow-line i {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    top: 50%;
+    height: 3px;
+    margin-top: -1px;
+    background: var(--wine);
+}
+.ledger .steps > li.flow-line i::after {
+    content: "";
+    position: absolute;
+    right: -1px;
+    top: 50%;
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 7px 0 7px 11px;
+    border-color: transparent transparent transparent var(--wine);
+    transform: translateY(-50%);
+}
+.ledger .steps .n {
+    display: block;
+    font-family: var(--font-latin);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--wine);
+    letter-spacing: 0.04em;
+    margin-bottom: 12px;
+}
+.ledger .steps .v {
+    display: block;
+    font-size: 23px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.45;
+    letter-spacing: 0;
+}
+.ledger .how {
+    margin-top: 20px;
+    padding: 16px 22px;
+    border: 1px solid var(--hair);
+    background: var(--blush);
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.45;
+}
+.ledger .how em {
+    font-style: normal;
+    font-weight: 900;
+    color: var(--wine);
+}
+
+/* ===========================================
+   CLOSE / 模块化演示
+   三大 Skill 全程绝对定位：大卡 ↔ 网络小块连续缩放移动
+   漂浮只做在内层，不抢位移动效的 transform
+   =========================================== */
+.close .frame {
+    display: flex;
+    flex-direction: column;
+}
+.close h2 {
+    margin-top: 6px;
+    font-family: var(--font-display);
+    font-weight: 900; font-size: 48px; line-height: 1.15;
+    color: var(--wine); letter-spacing: 0;
+}
+.close .quiet {
+    margin-top: 8px; font-size: 22px; font-weight: 700; color: var(--mute); letter-spacing: 0;
+}
+.close .quiet em { font-style: normal; color: var(--wine); font-weight: 900; }
+.close .film {
+    display: none;
+}
+.close.show-film .film {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    margin: 0;
+    background: #000;
+}
+.close.show-film .mod-stage,
+.close.show-film .mod-actions { display: none; }
+.close .film video {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    object-fit: contain;
+    background: #000;
+    display: block;
+}
+/* 自带播放条在缩小后的这一页里会缩成半宽，所以自己画一条，跟画面一样宽 */
+.close .film-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    height: 92px;
+    padding: 28px 40px 18px;
+    box-sizing: border-box;
+    background: linear-gradient(to top, rgba(0,0,0,0.82), rgba(0,0,0,0));
+    color: #fff;
+    font-family: var(--font-latin);
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.close .film-play {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-family: var(--font-body);
+    font-size: 22px;
+    font-weight: 700;
+    width: 88px;
+    height: 44px;
+    padding: 0;
+    cursor: pointer;
+    flex: 0 0 auto;
+}
+.close .film-seek {
+    flex: 1 1 auto;
+    width: auto;
+    height: 8px;
+    margin: 0;
+    accent-color: #fff;
+    cursor: pointer;
+}
+.demo-end .film,
+.end-line .film { display: none; }
+.cut-slide,
+.demo-end.show-demo,
+.end-line.show-demo { background: #000; }
+.cut-slide .film,
+.demo-end.show-demo .film,
+.end-line.show-demo .film {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    background: #000;
+}
+.cut-slide .film video,
+.demo-end.show-demo .film video,
+.end-line.show-demo .film video {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: contain;
+    background: #000;
+    display: block;
+}
+.cut-slide .film-bar,
+.demo-end .film-bar,
+.end-line .film-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    height: 92px;
+    padding: 28px 40px 18px 56px;
+    box-sizing: border-box;
+    background: linear-gradient(to top, rgba(0,0,0,0.82), rgba(0,0,0,0));
+    color: #fff;
+    font-family: var(--font-latin);
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.cut-slide .film-play,
+.demo-end .film-play,
+.end-line .film-play {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-family: var(--font-body);
+    font-size: 22px;
+    font-weight: 700;
+    width: 88px;
+    height: 44px;
+    padding: 0;
+    cursor: pointer;
+    flex: 0 0 auto;
+}
+.cut-slide .film-seek,
+.demo-end .film-seek,
+.end-line .film-seek {
+    flex: 1 1 auto;
+    width: auto;
+    height: 8px;
+    margin: 0;
+    accent-color: #fff;
+    cursor: pointer;
+}
+.close .mod-stage {
+    position: relative;
+    margin-top: 18px;
+    flex: 1 1 auto;
+    min-height: 0;
+    perspective: 1100px;
+}
+.close .dc-float {
+    display: none;
+}
+.close.show-dc .project-shell {
+    border-color: transparent;
+    box-shadow: none;
+    -webkit-mask-image: radial-gradient(ellipse 88% 82% at 50% 50%, #000 34%, transparent 100%);
+    mask-image: radial-gradient(ellipse 88% 82% at 50% 50%, #000 34%, transparent 100%);
+}
+.close.show-dc .mod-world {
+    filter: blur(20px);
+}
+.close.show-dc .mod-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+    background: rgba(255, 252, 250, 0.42);
+    -webkit-mask-image: radial-gradient(ellipse 92% 86% at 50% 50%, #000 0%, #000 36%, transparent 100%);
+    mask-image: radial-gradient(ellipse 92% 86% at 50% 50%, #000 0%, #000 36%, transparent 100%);
+}
+.close.show-dc .dc-float {
+    display: block;
+    position: absolute;
+    z-index: 30;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    font-family: var(--font-latin);
+    font-size: 92px;
+    font-weight: 900;
+    letter-spacing: 0;
+    line-height: 1;
+    color: var(--wine);
+    white-space: nowrap;
+}
+.close .project-shell {
+    position: absolute;
+    inset: 1.2% 0.6% 0.4% 0.6%;
+    border: 1px solid rgba(110, 36, 51, 0.38);
+    background:
+        radial-gradient(125% 95% at 50% 40%, rgba(255, 255, 255, 0.78), rgba(246, 238, 235, 0.34) 46%, rgba(214, 184, 182, 0.62));
+    box-shadow: inset 0 0 120px rgba(110, 36, 51, 0.1);
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 0;
+    transition: opacity 0.45s ease 0.15s;
+}
+/* 框里的光慢慢走，模块底下才有空间感。字本身不晃。 */
+.close .project-shell::before,
+.close .project-shell::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+}
+.close .project-shell::before {
+    width: 48%;
+    height: 78%;
+    left: -6%;
+    top: -12%;
+    background: radial-gradient(circle, rgba(255, 252, 250, 1) 0%, rgba(255, 255, 255, 0) 62%);
+    opacity: 0;
+}
+.close .project-shell::after {
+    width: 36%;
+    height: 52%;
+    right: -4%;
+    bottom: -12%;
+    background: radial-gradient(circle, rgba(110, 36, 51, 0.2), rgba(110, 36, 51, 0) 68%);
+    opacity: 0;
+}
+.close.expanded .project-shell::before {
+    opacity: 0.9;
+    animation: envDrift 18s ease-in-out infinite;
+}
+.close.expanded .project-shell::after {
+    opacity: 1;
+    animation: envDrift2 24s ease-in-out infinite;
+}
+@keyframes envDrift {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(92%, 34%, 0); }
+}
+@keyframes envDrift2 {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(-42%, -26%, 0); }
+}
+.close .project-shell-name {
+    position: absolute;
+    left: 22px;
+    top: 16px;
+    z-index: 1;
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: var(--wine);
+    line-height: 1.15;
+}
+.close .project-shell-name::after {
+    content: "";
+    display: block;
+    width: 96px;
+    height: 2px;
+    margin-top: 10px;
+    background: linear-gradient(90deg, var(--wine) 0%, rgba(110, 36, 51, 0) 100%);
+    transform-origin: left center;
+    transform: scaleX(0);
+}
+.close.expanded .project-shell { opacity: 1; }
+.close.expanded .project-shell-name {
+    animation: envName 0.9s var(--ease) 0.12s both;
+}
+.close.expanded .project-shell-name::after {
+    animation: envRule 1.15s var(--ease) 0.28s forwards, envGlint 6.5s ease-in-out 1.5s infinite;
+}
+@keyframes envName {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes envRule {
+    from { transform: scaleX(0); opacity: 0; }
+    to { transform: scaleX(1); opacity: 1; }
+}
+@keyframes envGlint {
+    0%, 100% { filter: brightness(1); opacity: 0.55; }
+    50% { filter: brightness(1.35); opacity: 1; }
+}
+.close .mod-world {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    transform-style: preserve-3d;
+    transition: inset 0.7s var(--ease);
+}
+.close.expanded .mod-world {
+    inset: 11% 3.2% 2.2% 3.2%;
+}
+.close .mod-skills {
+    list-style: none;
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+}
+.close .mod-skill {
+    position: absolute;
+    left: var(--cx);
+    top: var(--cy);
+    width: var(--bw);
+    height: var(--bh);
+    transform: translate(-50%, -50%);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 2px solid var(--wine);
+    background: var(--blush);
+    overflow: hidden;
+    z-index: 3;
+    transition:
+        left 0.7s var(--ease),
+        top 0.7s var(--ease),
+        width 0.7s var(--ease),
+        height 0.7s var(--ease),
+        border-width 0.5s ease,
+        box-shadow 0.55s ease,
+        background 0.45s ease;
+}
+.close .mod-skill-face {
+    height: 100%;
+    padding: 40px 32px 36px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+    transition: padding 0.7s var(--ease);
+}
+.close .mod-skill::before {
+    content: "";
+    position: absolute; left: 0; top: 0; right: 0; height: 6px; background: var(--wine);
+    transition: opacity 0.35s ease, height 0.35s ease;
+}
+.close .mod-skill .name {
+    display: block; font-size: 36px; font-weight: 900; color: var(--ink); line-height: 1.15;
+    transition: font-size 0.7s var(--ease);
+}
+.close .mod-skill .id {
+    display: block; margin-top: 8px;
+    font-family: var(--font-latin); font-size: 20px; font-weight: 600; color: var(--wine);
+    transition: font-size 0.7s var(--ease), margin 0.5s ease;
+}
+.close .mod-skill .line {
+    display: block; margin-top: 22px;
+    font-size: 24px; font-weight: 700; color: var(--ink); line-height: 1.45;
+    transition: opacity 0.35s ease 0.05s, max-height 0.55s var(--ease), margin 0.55s var(--ease), font-size 0.55s ease;
+    max-height: 120px;
+    overflow: hidden;
+}
+.close .mod-skill .line em {
+    font-style: normal;
+    color: var(--wine);
+    font-weight: 900;
+}
+.close .mod-peer {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    transform: translate(-50%, -50%) scale(0.92);
+    width: 15%;
+    height: 8.5%;
+    min-height: 0;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    white-space: normal;
+    border: 1px solid var(--hair);
+    background: #fff;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.2;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    z-index: 1;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.9) inset;
+    /* 收起：立刻淡出，不跟大卡回弹抢时间 */
+    transition:
+        opacity 0.22s ease,
+        visibility 0.22s,
+        transform 0.28s ease,
+        box-shadow 0.28s ease;
+}
+.close .mod-peer.is-cue {
+    border: 2px solid var(--wine);
+    background: var(--blush);
+}
+.close .mod-peer.ghost {
+    border-style: dashed;
+    color: var(--mute);
+    font-size: 18px;
+    letter-spacing: 0.12em;
+    width: 72px;
+    height: 32px;
+}
+.close .lane {
+    position: absolute;
+    z-index: 4;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 0;
+    color: var(--wine);
+    background: transparent;
+    padding: 0;
+    line-height: 1.1;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease 0.35s;
+}
+.close .group-box {
+    position: absolute;
+    z-index: 0;
+    border: 1.5px solid var(--hair);
+    background: rgba(246, 238, 235, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease 0.25s;
+}
+.close.expanded .lane,
+.close.expanded .group-box { opacity: 1; }
+/* 第二下才放出直采框外面的框和标题 */
+.close.expanded .group-box.later,
+.close.expanded .lane.later {
+    opacity: 0;
+    transition-delay: 0s;
+}
+.close.expanded.expanded-all .group-box.later,
+.close.expanded.expanded-all .lane.later {
+    opacity: 1;
+    transition: opacity 0.45s ease;
+    transition-delay: 0.08s;
+}
+.close .mod-links {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 1;
+    transition: opacity 0.2s ease;
+}
+.close .mod-links line {
+    stroke: var(--wine);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    opacity: 0.36;
+}
+.close .mod-links line.hub {
+    stroke-width: 2.8;
+    opacity: 0.5;
+}
+.close .mod-links line.later { opacity: 0; }
+.close.expanded.expanded-all .mod-links line.later {
+    opacity: 0.36;
+    transition: opacity 0.45s ease 0.12s;
+}
+.close .mod-actions {
+    display: none;
+}
+.close .mod-toggle {
+    appearance: none;
+    border: 2px solid var(--wine);
+    background: var(--wine);
+    color: #fff;
+    font-family: var(--font-body);
+    font-size: 20px;
+    font-weight: 700;
+    padding: 12px 22px;
+    cursor: pointer;
+}
+.close .mod-toggle.is-on {
+    background: #fff;
+    color: var(--wine);
+}
+.close .mod-foot {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--ink);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+    pointer-events: none;
+}
+.close .mod-foot em {
+    font-style: normal;
+    color: var(--wine);
+}
+/* 展开：同一套定位变量，丝滑缩到网络位 */
+.close.expanded .mod-skill {
+    left: var(--nx);
+    top: var(--ny);
+    width: 15%;
+    height: 8.5%;
+    text-align: center;
+    box-shadow:
+        0 14px 28px rgba(31, 23, 22, 0.14),
+        0 4px 0 rgba(110, 36, 51, 0.08),
+        inset 0 1px 0 rgba(255,255,255,0.75);
+}
+.close.expanded .mod-skill-face {
+    padding: 10px 8px;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+}
+.close.expanded .mod-skill::before { opacity: 0; height: 0; }
+.close .mod-skill .net { display: none; }
+.close.expanded .mod-skill .name,
+.close.expanded .mod-skill .id { display: none; }
+.close.expanded .mod-skill .net {
+    display: block;
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--ink);
+    white-space: normal;
+}
+.close.expanded .mod-skill .line {
+    opacity: 0;
+    max-height: 0;
+    margin: 0;
+    font-size: 10px;
+}
+.close.expanded .mod-peer {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(-50%, -50%) scale(1);
+    box-shadow:
+        0 12px 22px rgba(31, 23, 22, 0.1),
+        0 3px 0 rgba(0,0,0,0.04),
+        inset 0 1px 0 rgba(255,255,255,0.9);
+    /* 展开：晚一点再淡入，让三卡先落到位 */
+    transition-delay: 0.32s;
+}
+.close.expanded .mod-links {
+    opacity: 1;
+    transition-delay: 0.45s;
+}
+.close.expanded .mod-peer.later {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0.92);
+    transition-delay: 0s;
+}
+.close.expanded.expanded-all .mod-peer.later {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(-50%, -50%) scale(1);
+    transition:
+        opacity 0.45s ease,
+        visibility 0.45s,
+        transform 0.5s var(--ease);
+    transition-delay: 0.06s;
+}
+.close.expanded .mod-foot {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+}
+/* 每块自己浮，高低不一样，看起来有前后。线的位置由脚本跟着卡片走。外框不动。 */
+.close.expanded.is-floating .mod-skill,
+.close.expanded.is-floating .mod-peer {
+    animation: cardFloat var(--fd, 5.6s) ease-in-out infinite;
+    animation-delay: var(--fw, 0s);
+}
+@keyframes cardFloat {
+    0%, 100% {
+        translate: 0 0 var(--z, 0px);
+        box-shadow:
+            0 8px 14px rgba(31, 23, 22, 0.1),
+            0 2px 0 rgba(110, 36, 51, 0.05);
+    }
+    50% {
+        translate: 0 var(--lift, -10px) calc(var(--z, 0px) + 16px);
+        box-shadow:
+            0 22px 30px rgba(31, 23, 22, 0.18),
+            0 8px 0 rgba(110, 36, 51, 0.04);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .close .mod-skill,
+    .close .mod-peer,
+    .close .mod-links,
+    .close .mod-skill-face,
+    .close .mod-world { transition: none; }
+    .close.expanded.is-floating .mod-skill,
+    .close.expanded.is-floating .mod-peer,
+    .close.expanded .project-shell::before,
+    .close.expanded .project-shell::after,
+    .close.expanded .project-shell-name,
+    .close.expanded .project-shell-name::after { animation: none; }
+    .close.expanded .project-shell-name { opacity: 1; transform: none; }
+    .close.expanded .project-shell-name::after { transform: scaleX(1); opacity: 1; }
+}
+
+/* ===========================================
+   PHASE 2 — brief / assistant / how stack / demo
+   =========================================== */
+.brief .frame {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.brief h2 {
+    margin-top: 12px;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 56px;
+    line-height: 1.15;
+    color: var(--wine);
+}
+.brief .one-liner {
+    margin-top: 36px;
+    max-width: 1480px;
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.55;
+    color: var(--ink);
+}
+.brief .one-liner em {
+    font-style: normal;
+    color: var(--wine);
+    font-weight: 900;
+}
+.brief .hint {
+    margin-top: 28px;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--mute);
+}
+.assist .hook {
+    margin-top: 18px;
+    max-width: 1500px;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.45;
+    color: var(--ink);
+}
+.assist .hook em {
+    font-style: normal;
+    color: var(--wine);
+    font-weight: 900;
+}
+.assist .frame {
+    display: flex;
+    flex-direction: column;
+}
+.assist h2 { margin-top: 14px; font-size: 56px; }
+.assist .hook { margin-top: 8px; }
+.assist-board {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-top: 28px;
+}
+.assist .agent-frame {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border: 3px solid var(--wine);
+    background: var(--blush);
+    pointer-events: none;
+    box-shadow:
+        10px 12px 0 rgba(110, 36, 51, 0.14),
+        0 22px 36px rgba(31, 23, 22, 0.08);
+    opacity: 0;
+}
+.assist .env-cap {
+    position: absolute;
+    z-index: 4;
+    left: 0;
+    right: 0;
+    top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+}
+.assist .env-cap .k {
+    flex: 0 0 auto;
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    color: var(--wine);
+}
+.assist .env-name {
+    flex: 0 0 auto;
+    font-size: 32px;
+    font-weight: 900;
+    color: var(--ink);
+    opacity: 0;
+}
+.assist .parts {
+    margin: 0;
+    list-style: none;
+    position: absolute;
+    z-index: 1;
+    left: 56px;
+    right: 56px;
+    top: 84px;
+    bottom: 44px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 32px 52px;
+}
+.assist .parts li {
+    border: 2px solid var(--wine);
+    background: #fff;
+    padding: 26px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-shadow:
+        0 12px 22px rgba(31, 23, 22, 0.08),
+        4px 5px 0 rgba(110, 36, 51, 0.08);
+    opacity: 0;
+}
+.assist .parts li:nth-child(odd) {
+    padding-right: 200px;
+    text-align: left;
+    align-items: flex-start;
+}
+.assist .parts li:nth-child(even) {
+    padding-left: 200px;
+    text-align: right;
+    align-items: flex-end;
+}
+.assist .parts .name {
+    display: block;
+    font-size: 36px;
+    font-weight: 900;
+    color: var(--wine);
+}
+.assist .parts .role {
+    display: block;
+    margin-top: 8px;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.3;
+    color: var(--ink);
+}
+.assist .parts .desc {
+    display: block;
+    margin-top: 10px;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.45;
+    color: var(--ink);
+}
+.assist .hub-stack {
+    position: absolute;
+    left: 50%;
+    top: 54%;
+    z-index: 3;
+    transform: translate(-50%, -50%);
+}
+.assist .agent-ring {
+    position: relative;
+    width: 460px;
+    height: 460px;
+    border-radius: 50%;
+    border: 3px solid var(--wine);
+    background: #fff;
+    box-shadow:
+        0 18px 32px rgba(110, 36, 51, 0.12),
+        inset 0 0 0 10px var(--blush);
+    opacity: 0;
+}
+.assist .agent-ring .agent-word {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 28px;
+    text-align: center;
+    font-family: var(--font-latin);
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    color: var(--wine);
+}
+.assist .hub {
+    appearance: none;
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: 268px;
+    height: 268px;
+    margin: -134px 0 0 -134px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--wine);
+    color: #fff;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 52px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    box-shadow:
+        0 18px 30px rgba(110, 36, 51, 0.28),
+        inset 0 -12px 0 rgba(0, 0, 0, 0.14),
+        inset 0 2px 0 rgba(255, 255, 255, 0.22);
+    opacity: 0;
+}
+.assist .hub:hover { filter: brightness(1.08); }
+.assist .hub:focus-visible { outline: 3px solid #fff; outline-offset: 6px; }
+.slide.assist.visible .agent-frame {
+    animation: assistFrame 0.7s var(--ease) forwards;
+}
+.slide.assist.visible .env-name {
+    animation: assistIn 0.5s var(--ease) 0.2s forwards;
+}
+.slide.assist.visible .agent-ring {
+    animation: assistUp 0.6s var(--ease) 0.35s forwards;
+}
+.slide.assist.visible .parts li:nth-child(1) { animation: assistUp 0.5s var(--ease) 0.55s forwards; }
+.slide.assist.visible .parts li:nth-child(2) { animation: assistUp 0.5s var(--ease) 0.68s forwards; }
+.slide.assist.visible .parts li:nth-child(3) { animation: assistUp 0.5s var(--ease) 0.81s forwards; }
+.slide.assist.visible .parts li:nth-child(4) { animation: assistUp 0.5s var(--ease) 0.94s forwards; }
+.slide.assist.visible .hub {
+    animation: hubIn 0.7s var(--ease) 1.05s forwards, hubBeat 5.2s ease-in-out 1.8s infinite;
+}
+@keyframes assistFrame {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes assistIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes assistUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes hubIn {
+    from { opacity: 0; transform: scale(0.82); }
+    to { opacity: 1; transform: scale(1); }
+}
+@keyframes hubBeat {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.045); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .assist .agent-frame,
+    .assist .env-name,
+    .assist .agent-ring,
+    .assist .parts li,
+    .assist .hub {
+        opacity: 1;
+        animation: none;
+        transform: none;
+    }
+}
+.assist .sum {
+    margin-top: 36px;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--ink);
+}
+.assist .sum em {
+    font-style: normal;
+    color: var(--wine);
+    font-weight: 900;
+}
+.good-assist .frame {
+    display: flex;
+    flex-direction: column;
+}
+.good-assist h2 {
+    margin-top: 8px;
+    max-width: 1560px;
+    font-family: var(--font-display);
+    font-size: 52px;
+    font-weight: 900;
+    line-height: 1.25;
+    color: var(--wine);
+    position: relative;
+    z-index: 2;
+}
+.good-assist .ga-sheet {
+    position: absolute;
+    left: 104px;
+    right: 96px;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    z-index: 1;
+}
+.good-assist li {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr) 280px;
+    column-gap: 28px;
+    align-items: center;
+}
+.good-assist .ga-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+}
+.good-assist li {
+    padding: 28px 0;
+    border-top: 1px solid var(--hair);
+}
+.good-assist li:first-child {
+    border-top: 0;
+}
+.good-assist .no {
+    font-family: var(--font-latin);
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--wine);
+}
+.good-assist h3 {
+    font-size: 42px;
+    font-weight: 900;
+    line-height: 1.25;
+    color: var(--ink);
+}
+.good-assist .trait {
+    justify-self: end;
+    min-width: 168px;
+    padding: 10px 20px;
+    border: 2px solid var(--wine);
+    background: var(--blush);
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-align: center;
+    color: var(--wine);
+    white-space: nowrap;
+}
+
+.case-walk .frame {
+    display: flex;
+    flex-direction: column;
+}
+.case-walk h2 { margin-top: 8px; font-size: 56px; flex: 0 0 auto; }
+.case-walk .case-body {
+    display: flex;
+    align-items: stretch;
+    gap: 64px;
+    margin-top: 28px;
+    margin-bottom: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+.case-walk .case-copy {
+    flex: 0.78 1 0;
+    min-width: 0;
+}
+.case-walk .scene {
+    margin-top: 0;
+    max-width: none;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 2.28;
+    color: var(--ink);
+}
+.case-walk .scene-more { margin-top: 8px; }
+.case-walk .scene-more {
+    visibility: hidden;
+    opacity: 0;
+}
+.case-walk.show-rule .scene-more {
+    visibility: visible;
+    opacity: 1;
+}
+.case-walk .bit {
+    position: relative;
+    background-color: transparent;
+    background-image: linear-gradient(#f0d2c8, #f0d2c8);
+    background-repeat: no-repeat;
+    background-position: left center;
+    background-size: 0% 0.92em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding: 0 3px;
+    transition: background-size 0.85s cubic-bezier(0.16, 0.72, 0.24, 1);
+}
+.case-walk .bit i {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 4px);
+    z-index: 1;
+    display: block;
+    margin: 0;
+    white-space: nowrap;
+    font-style: normal;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    color: var(--wine);
+    background: none;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+}
+.case-walk .bit i::before { content: "〔"; }
+.case-walk .bit i::after { content: "〕"; }
+.case-walk.show-auto .bit[data-kind="auto"],
+.case-walk.show-rule .bit[data-kind="rule"],
+.case-walk.show-mod .bit[data-kind="skill"],
+.case-walk.show-rest .bit[data-kind="link"] {
+    background-size: 100% 0.92em;
+}
+.case-walk.show-auto .bit[data-kind="auto"] i,
+.case-walk.show-rule .bit[data-kind="rule"] i,
+.case-walk.show-mod .bit[data-kind="skill"] i,
+.case-walk.show-rest .bit[data-kind="link"] i {
+    opacity: 1;
+    transition: opacity 0.28s ease 0.48s;
+}
+@media (prefers-reduced-motion: reduce) {
+    .case-walk .bit,
+    .case-walk .bit i { transition: none; }
+}
+.case-marks {
+    display: grid;
+    flex: 1.28 1 0;
+    align-self: start;
+    margin-top: 0;
+    min-width: 0;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 210px 210px auto;
+    align-content: start;
+    align-items: stretch;
+    gap: 48px 28px;
+}
+.case-marks article {
+    display: flex;
+    visibility: hidden;
+    opacity: 0;
+    flex-direction: column;
+    justify-content: flex-start;
+    height: 100%;
+    min-height: 0;
+    padding: 20px 20px 18px;
+    background: transparent;
+    border: 3px solid transparent;
+}
+.case-walk.show-auto .case-marks article[data-step="auto"],
+.case-walk.show-rule .case-marks article[data-step="rule"],
+.case-walk.show-mod .case-marks article[data-step="skill"],
+.case-walk.show-rest .case-marks article[data-step="link"],
+.case-walk.show-env .case-marks article[data-step="env"] {
+    visibility: visible;
+    opacity: 1;
+    background: #fff;
+    border-color: var(--wine);
+}
+.case-marks article[data-step="env"] {
+    grid-column: 1 / -1;
+    height: auto;
+    padding: 22px 28px;
+}
+.case-walk.show-env .case-marks article[data-step="env"] {
+    background: var(--blush);
+}
+.case-marks .lab {
+    display: block;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: var(--wine);
+}
+.case-marks .val {
+    display: block;
+    margin-top: 14px;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--ink);
+}
+.how-walk .frame {
+    display: flex;
+    flex-direction: column;
+}
+.how-walk h2 {
+    margin-top: 8px;
+    max-width: 1560px;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 52px;
+    line-height: 1.25;
+    color: var(--wine);
+    flex: 0 0 auto;
+    position: relative;
+    z-index: 2;
+}
+.how-qualities {
+    list-style: none;
+    position: absolute;
+    left: 104px;
+    right: 96px;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    z-index: 1;
+}
+.how-qualities li {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    column-gap: 28px;
+    align-items: center;
+    padding: 28px 0;
+    border-top: 1px solid var(--hair);
+}
+.how-qualities li:first-child { border-top: 0; }
+.how-qualities .no {
+    font-family: var(--font-latin);
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--wine);
+}
+.how-qualities p {
+    margin: 0;
+    font-size: 42px;
+    font-weight: 900;
+    line-height: 1.25;
+    color: var(--ink);
+}
+.how-steps {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin: 48px 0 0;
+    padding: 0;
+    list-style: none;
+}
+.how-step {
+    position: relative;
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    visibility: hidden;
+    opacity: 0;
+    min-width: 0;
+    padding: 28px 22px 32px;
+    background: transparent;
+    border: 3px solid transparent;
+}
+.how-step + .how-step { margin-left: 40px; }
+.how-step + .how-step::before {
+    content: "";
+    position: absolute;
+    left: -30px;
+    top: 50%;
+    width: 16px;
+    height: 16px;
+    margin-top: -8px;
+    border-top: 5px solid var(--wine);
+    border-right: 5px solid var(--wine);
+    transform: rotate(45deg);
+}
+.how-step .no {
+    font-family: var(--font-latin);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    color: var(--wine);
+}
+.how-step h3 {
+    margin-top: 18px;
+    font-size: 36px;
+    font-weight: 900;
+    line-height: 1.2;
+    color: var(--wine);
+}
+.how-step .tag {
+    margin-top: 8px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--wine);
+}
+.how-step .lead {
+    margin-top: 20px;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--ink);
+}
+.how-step em {
+    font-style: normal;
+    font-weight: 900;
+    color: var(--wine);
+}
+.how-steps.duties .how-step {
+    min-height: 420px;
+}
+.how-walk .t.is-blank { display: none; }
+.how-note {
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    margin: 8px 0 0 106px;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--mute);
+}
+.how-walk.show-1 .how-step[data-step="1"],
+.how-walk.show-2 .how-step[data-step="1"],
+.how-walk.show-2 .how-step[data-step="2"],
+.how-walk.show-3 .how-step[data-step="1"],
+.how-walk.show-3 .how-step[data-step="2"],
+.how-walk.show-3 .how-step[data-step="3"],
+.how-walk.show-4 .how-step[data-step="1"],
+.how-walk.show-4 .how-step[data-step="2"],
+.how-walk.show-4 .how-step[data-step="3"],
+.how-walk.show-4 .how-step[data-step="4"],
+.how-walk.show-5 .how-step {
+    visibility: visible;
+    opacity: 1;
+    background: #fff;
+    border-color: var(--wine);
+}
+.how-walk.show-1 .how-step[data-step="1"],
+.how-walk.show-2 .how-step[data-step="2"],
+.how-walk.show-3 .how-step[data-step="3"],
+.how-walk.show-4 .how-step[data-step="4"],
+.how-walk.show-5 .how-step[data-step="5"],
+.how-walk.show-5 .how-note {
+    animation: howIn 0.42s var(--ease);
+}
+.how-walk.show-5 .how-note {
+    visibility: visible;
+    opacity: 1;
+}
+@keyframes howIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+.demo-end .frame {
+    display: flex;
+    flex-direction: column;
+}
+.demo-end h2 {
+    margin-top: 8px;
+    font-family: var(--font-latin);
+    font-weight: 600;
+    font-size: 60px;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    color: var(--wine);
+}
+.demo-end .sub {
+    margin: 14px 0 0;
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.35;
+    color: var(--ink);
+}
+.demo-end .settle {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: 8px;
+}
+.demo-end .aidc-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    column-gap: 28px;
+}
+.demo-end .aidc-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    animation: aidcFloat 6.4s ease-in-out infinite;
+}
+.demo-end .aidc-col:nth-child(2) { animation-delay: -1.6s; }
+.demo-end .aidc-col:nth-child(3) { animation-delay: -3.2s; }
+.demo-end .aidc-col:nth-child(4) { animation-delay: -4.8s; }
+@keyframes aidcFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+.demo-end .aidc {
+    width: 108px;
+    height: 108px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #9a4556, var(--wine) 46%, #3f121c 100%);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 14px 22px rgba(63, 18, 28, 0.22);
+}
+.demo-end .files {
+    width: 168px;
+    height: 132px;
+    color: var(--wine);
+    filter: drop-shadow(0 12px 10px rgba(63, 18, 28, 0.14));
+}
+.demo-end .files svg,
+.demo-end .db svg { width: 100%; height: 100%; display: block; }
+.demo-end .threads {
+    width: 100%;
+    height: 72px;
+    margin-top: -22px;
+    margin-bottom: -18px;
+}
+.demo-end .threads .wire,
+.demo-end .drop .wire {
+    fill: none;
+    stroke: var(--wine);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.55;
+}
+.demo-end .threads .pulse,
+.demo-end .drop .pulse {
+    fill: none;
+    stroke: #f3d0d6;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 8 92;
+    vector-effect: non-scaling-stroke;
+    filter: url(#currentGlow);
+    animation: currentRun 2.8s linear infinite;
+}
+.demo-end .pulse.p2 { animation-delay: -0.7s; }
+.demo-end .pulse.p3 { animation-delay: -1.4s; }
+.demo-end .pulse.p4 { animation-delay: -2.1s; }
+@keyframes currentRun {
+    to { stroke-dashoffset: -100; }
+}
+.demo-end .review {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.demo-end .agent {
+    width: 196px;
+    height: 196px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #fff 0%, #f7eeeb 100%);
+    border: 0;
+    color: var(--wine);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    text-align: center;
+    box-shadow:
+        0 0 0 1.5px var(--wine),
+        0 0 0 7px #fff,
+        0 0 0 8.5px var(--wine),
+        0 18px 28px rgba(63, 18, 28, 0.16);
+}
+.demo-end .agent .who {
+    font-family: var(--font-latin);
+}
+.demo-end .agent .who i {
+    display: block;
+    font-style: normal;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    line-height: 1;
+    text-transform: uppercase;
+}
+.demo-end .agent .who b {
+    display: block;
+    margin-top: 6px;
+    font-weight: 600;
+    font-size: 28px;
+    letter-spacing: 0.03em;
+    line-height: 1;
+}
+.demo-end .agent .role {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(110, 36, 51, 0.4);
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 0.18em;
+    line-height: 1;
+}
+.demo-end .drop {
+    width: 8px;
+    height: 36px;
+    margin: 0;
+}
+.demo-end .db {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+.demo-end .db svg {
+    width: 96px;
+    height: 84px;
+    color: var(--wine);
+    filter: drop-shadow(0 12px 10px rgba(63, 18, 28, 0.14));
+}
+.demo-end .db .name {
+    font-size: 32px;
+    font-weight: 900;
+    color: var(--wine);
+}
+
+/* ===========================================
+   VIEWPORT CHROME
+   =========================================== */
+.progress {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 4px;
+    background: rgba(255,255,255,0.12); z-index: 1000;
+}
+.progress i {
+    display: block; height: 100%; width: 14.285%;
+    background: var(--wine); transition: width 0.4s var(--ease);
+}
+.edit-hotzone {
+    position: fixed; top: 0; left: 0; width: 88px; height: 88px;
+    z-index: 10000; cursor: pointer;
+}
+.edit-toggle {
+    position: fixed; top: 18px; left: 18px; z-index: 10001;
+    opacity: 0; pointer-events: none; border: none;
+    background: var(--wine); color: #fff;
+    font-family: var(--font-body); font-size: 16px; font-weight: 700;
+    padding: 10px 14px; cursor: pointer; transition: opacity 0.3s ease;
+}
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+body.editing .t { outline: 1px dashed rgba(110, 36, 51, 0.45); outline-offset: 4px; cursor: text; }
+.saved {
+    position: fixed; top: 18px; left: 96px; z-index: 10002;
+    background: var(--ink); color: #fff; font-family: var(--font-body);
+    font-size: 16px; padding: 10px 14px; opacity: 0; pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+.saved.on { opacity: 1; }
+</style>
+</head>
+<body class="">
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+    <!-- 封面标语共用层：翻页时这句话不离开画面 -->
+    <p class="tagline-bridge" id="taglineBridge" aria-hidden="true"></p>
+
+    <!-- 01 封面：与阶段一一致 -->
+    <section class="slide title-slide active visible">
+        <div class="frame">
+            <div class="hero">
+                <h1 class="reveal d1 t" data-k="t1">采购包管理 Skill Toolkit</h1>
+                <p class="tagline reveal d2 t" data-k="t2">Mind on <em>what matters</em><br>Let <em>AI assistant</em> do the rest</p>
+                <p class="skills reveal d3 t" data-k="t3">mail-sort · fill-form · vendor-timeline · and more…</p>
+                <div class="rule reveal d4"></div>
+                <p class="by reveal d5 t" data-k="t4">Proposed by — Aaron的地面部队</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 02 标语居中：从封面平移放大过来 -->
+    <section class="slide slogan-slide">
+        <div class="frame">
+            <p class="mega is-waiting t" data-k="bridge1">Mind on <em>what matters</em><br>Let <em>AI assistant</em> do the rest</p>
+        </div>
+    </section>
+
+    <!-- 标语后面：只贴这一张图 -->
+    <section class="slide pic-slide">
+        <img src="../assets/vendor-deck-work-photo.jpg" alt="">
+    </section>
+
+    <!-- 03 WHAT · 01：先三张卡，下一页放短片，放完回到三张卡，再往后才铺网格 -->
+    <section class="slide close" id="modSlide">
+        <div class="frame">
+            <div class="kicker reveal d1 t" data-k="k7" data-locked="1">WHAT · 01</div>
+            <h2 class="reveal d2 t" data-k="h7" data-locked="1">前情回顾 - 每个 skill 只解决一个问题</h2>
+            <p class="quiet reveal d3 t" data-k="q7">以实际需求为出发点，让更多平行功能连成<em>模块化</em>网络。</p>
+            <div class="film">
+                <video id="skillFilm" src="../assets/vendor-promo.mp4" playsinline preload="metadata"></video>
+                <div class="film-bar">
+                    <button type="button" class="film-play" id="filmPlay">播放</button>
+                    <span class="film-time" id="filmNow">0:00</span>
+                    <input class="film-seek" id="filmSeek" type="range" min="0" max="1000" value="0" aria-label="进度">
+                    <span class="film-time" id="filmDur">0:00</span>
+                </div>
+            </div>
+            <div class="mod-stage reveal d4">
+                <div class="project-shell">
+                    <span class="project-shell-name t" data-k="env1">同一项目环境</span>
+                </div>
+                <div class="mod-world">
+                <svg class="mod-links" id="modLinks" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true"></svg>
+                <div class="group-box" style="left:17.2%;top:1%;width:39.5%;height:95%"></div>
+                <div class="group-box later" style="left:76%;top:1%;width:20%;height:58%"></div>
+                <div class="group-box later" style="left:76%;top:60.5%;width:20%;height:37.5%"></div>
+                <div class="lane" style="left:18.4%;top:2.6%">直采包管理</div>
+                <div class="lane later" style="left:77.6%;top:2.6%">施工管理</div>
+                <div class="lane later" style="left:77.6%;top:62%">设计管理</div>
+                <ul class="mod-skills">
+                    <li class="mod-skill" data-id="mail" style="--cx:16.7%; --cy:50%; --bw:31%; --bh:78%; --nx:6.5%; --ny:42%">
+                        <div class="mod-skill-face" style="">
+                        <span class="name t" data-k="m1">分拣邮件</span>
+                        <span class="net">邮件分拣</span>
+                        <span class="id t" data-k="m1e">mail-sort</span>
+                        <span class="line t" data-k="m1l">台账录入及文档管理<em>自动化</em>，不再依赖个人</span>
+                    </div>
+                    </li>
+                    <li class="mod-skill" data-id="fill" style="--cx:50%; --cy:50%; --bw:31%; --bh:78%; --nx:46%; --ny:81%">
+                        <div class="mod-skill-face" style="">
+                        <span class="name t" data-k="m2">请款填写</span>
+                        <span class="net">请款填写与审批</span>
+                        <span class="id t" data-k="m2e">fill-form</span>
+                        <span class="line t" data-k="m2l">供应商请款文件填写<em>标准化</em>，不在小事上浪费时间</span>
+                    </div>
+                    </li>
+                    <li class="mod-skill" data-id="time" style="--cx:83.3%; --cy:50%; --bw:31%; --bh:78%; --nx:46%; --ny:42%">
+                        <div class="mod-skill-face" style="">
+                        <span class="name t" data-k="m3">供应商时间线</span>
+                        <span class="net">供应商节点</span>
+                        <span class="id t" data-k="m3e">vendor-timeline</span>
+                        <span class="line t" data-k="m3l">让采购包节点<em>可视化</em>，开会一目了然</span>
+                    </div>
+                    </li>
+                </ul>
+                <div class="mod-peer is-cue" data-id="rfp" style="--x: 8.8%; --y: 29%;"><span class="t" data-k="mx19">RFP 清标</span></div>
+                <div class="mod-peer later" data-id="bot" style="--x: 6.5%; --y: 55%;"><span class="t" data-k="mx11">Bot聊天框</span></div>
+                <div class="mod-peer ghost later" data-id="moreIn" style="--x: 6.5%; --y: 68%;" aria-label="更多">……</div>
+                <div class="mod-peer" data-id="cost" style="--x: 26%; --y: 16%;"><span class="t" data-k="mx12">成本报告编制</span></div>
+                <div class="mod-peer" data-id="sched" style="--x: 26%; --y: 29%;"><span class="t" data-k="mx13">进度排期及跟踪</span></div>
+                <div class="mod-peer" data-id="ledger" style="--x: 26%; --y: 42%;"><span class="t" data-k="mx10">台账信息校验</span></div>
+                <div class="mod-peer" data-id="risk" style="--x: 26%; --y: 55%;"><span class="t" data-k="mx8">风险归档及追踪</span></div>
+                <div class="mod-peer" data-id="chglog" style="--x: 26%; --y: 68%;"><span class="t" data-k="mx14">变更记录</span></div>
+                <div class="mod-peer" data-id="chg" style="--x: 26%; --y: 81%;"><span class="t" data-k="mx3">变更关联提醒</span></div>
+                <div class="mod-peer ghost" data-id="moreBuy" style="--x: 26%; --y: 90%;" aria-label="更多">……</div>
+                <div class="mod-peer" data-id="cash" style="--x: 46%; --y: 16%;"><span class="t" data-k="mx1">现金流预测</span></div>
+                <div class="mod-peer later" data-id="weekly" style="--x: 66%; --y: 16%;"><span class="t" data-k="mx9">周报/月报更新</span></div>
+                <div class="mod-peer later" data-id="chase" style="--x: 66%; --y: 42%;"><span class="t" data-k="mx5">催办提醒</span></div>
+                <div class="mod-peer later" data-id="retro" style="--x: 66%; --y: 68%;"><span class="t" data-k="mx15">复盘梳理</span></div>
+                <div class="mod-peer ghost later" data-id="moreMid" style="--x: 66%; --y: 81%;" aria-label="更多">……</div>
+                <div class="mod-peer later" data-id="site" style="--x: 86%; --y: 16%;"><span class="t" data-k="mx16">施工进度跟踪</span></div>
+                <div class="mod-peer later" data-id="qa" style="--x: 86%; --y: 29%;"><span class="t" data-k="mx6">质量/安全缺陷<br>清单整理</span></div>
+                <div class="mod-peer later" data-id="mat" style="--x: 86%; --y: 42%;"><span class="t" data-k="mx2">材料报审与进场报验</span></div>
+                <div class="mod-peer ghost later" data-id="moreSite" style="--x: 86%; --y: 55%;" aria-label="更多">……</div>
+                <div class="mod-peer later" data-id="dwg" style="--x: 86%; --y: 74%;"><span class="t" data-k="mx17">图纸审核</span></div>
+                <div class="mod-peer later" data-id="arch" style="--x: 86%; --y: 86%;"><span class="t" data-k="mx18">图纸归档与版本管理</span></div>
+                <div class="mod-peer ghost later" data-id="moreDes" style="--x: 86%; --y: 94%;" aria-label="更多">……</div>
+                </div>
+                <div class="dc-float t" data-k="dc1">Document Controller</div>
+            </div>
+            <div class="mod-actions reveal d5">
+                <button type="button" class="mod-toggle" id="modToggle" aria-pressed="false">更多功能…</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 新成员：一句介绍，再进入组成 -->
+    <section class="slide member-slide">
+        <div class="frame">
+            <p class="member-line reveal d2 t" data-k="mem1"><em>AIDC</em>,<br>a new member of the team</p>
+        </div>
+    </section>
+
+    <!-- 04 WHAT：收成 AI Assistant -->
+    <section class="slide why assist" id="assistSlide">
+        <div class="frame">
+            <div class="kicker reveal d1 t" data-k="k4">WHAT · 02</div>
+            <h2 class="reveal d2 t" data-k="h4">AIDC 是什么？</h2>
+            <p class="hook reveal d3 t" data-k="h4a" data-locked="1">刚才那些 skill 不会自己跑。跑起来的是配置出来的 <em>AIDC</em>。</p>
+            <div class="assist-board">
+            <div class="agent-frame" aria-hidden="true"></div>
+            <div class="env-cap">
+                <span class="k t" data-k="envL">环境</span>
+                <span class="env-name t" data-k="envN">项目上下文</span>
+            </div>
+            <ul class="parts">
+                <li>
+                    <span class="name t" data-k="p1" data-locked="1">自动化 Automations&nbsp;</span>
+                    <span class="role t" data-k="p1r">什么时候干活</span>
+                    <span class="desc t" data-k="p1d" data-locked="1">Work Buddy、企微里都有这个功能，指定工作定时触发，不用每次都手动发指令。</span>
+                </li>
+                <li>
+                    <span class="name t" data-k="p2" data-locked="1">项目规则 Rules</span>
+                    <span class="role t" data-k="p2r">什么自己做，什么要问你</span>
+                    <span class="desc t" data-k="p2d" data-locked="1">遇到什么任务就去调用哪个 skill，什么情况下需要上报人工复核，写在这里。</span>
+                </li>
+                <li>
+                    <span class="name t" data-k="p3" data-locked="1">技能 Skills</span>
+                    <span class="role t" data-k="p3r">每一件具体的事怎么做</span>
+                    <span class="desc t" data-k="p3d" data-locked="1">每个具体的工作该如何完成，assistant 可以在通用skill基础上根据项目情况进行一些定制化调整。</span>
+                </li>
+                <li>
+                    <span class="name t" data-k="p4" data-locked="1">连接器 Tools</span>
+                    <span class="role t" data-k="p4r">手能伸到哪</span>
+                    <span class="desc t" data-k="p4d" data-locked="1">接到外面的工具和数据：邮件、企微、飞书、文件夹、数据库，以及任何其他需要调用的工具、应用。</span>
+                </li>
+            </ul>
+            <div class="hub-stack">
+                <div class="agent-ring">
+                    <span class="agent-word t" data-k="pbase">Agent</span>
+                    <button type="button" class="hub" id="whyEntry" aria-label="为什么用 AIDC">AIDC</button>
+                </div>
+            </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 05 WHAT · 03：这一段应用场景，正文里标出规则、工具、Skill、自动化 -->
+    <section class="slide why case-walk" id="caseSlide">
+        <div class="frame">
+            <div class="kicker reveal d1 t" data-k="k4b">WHAT · 03</div>
+            <h2 class="reveal d2 t" data-k="sc0">一个应用场景</h2>
+            <div class="case-body">
+            <div class="case-copy">
+            <p class="scene reveal d3 t" data-k="sc1">AIDC 通过<span class="bit">每天早上9点自动轮询<i>自动化</i></span><span class="bit">“待处理邮件”文件夹<i>连接器</i></span>，<span class="bit">读取并理解邮件内容及附件，登记里程碑时间节点、采购包金额、名称、联系人等信息同步到采购包台账<i>skill · 分拣邮件</i></span>，并将邮件及附件归档至<span class="bit">企微网盘<i>连接器</i></span>共享文件夹。<span class="bit">自动化工作完成后<i>自动化</i></span>通过<span class="bit">企微机器人<i>连接器</i></span><span class="bit">向我汇报今天的工作情况和待定事项<i>项目规则</i></span>。</p>
+            <p class="scene scene-more t" data-k="sc2">当<span class="bit">识别到供应商 PO 下发里程碑邮件<i>项目规则</i></span>，同步<span class="bit">更新供应商关键节点时间线<i>skill · 供应商时间线</i></span>并<span class="bit">生成请款单填写的网页表单<i>skill· 请款填写</i></span>。</p>
+            </div>
+            <div class="case-marks reveal d4">
+                <article data-step="auto">
+                    <span class="lab t" data-k="scL1">自动化 Automations</span>
+                    <span class="val t" data-k="scA">每天早上 9 点，轮询待处理邮件<br>工作完成后，通过企微机器人汇报</span>
+                </article>
+                <article data-step="link">
+                    <span class="lab t" data-k="scL4">连接器 Tools</span>
+                    <span class="val t" data-k="scM">邮箱<br>企微</span>
+                </article>
+                <article data-step="skill">
+                    <span class="lab t" data-k="scL3">技能 Skills</span>
+                    <span class="val t" data-k="scS">mail-sort · 分拣邮件<br>vendor-timeline · 供应商时间线<br>fill-form · 请款填写</span>
+                </article>
+                <article data-step="rule">
+                    <span class="lab t" data-k="scL2">项目规则 Rules</span>
+                    <span class="val t" data-k="scR">识别到 PO 下发，更新时间线并生成请款单</span>
+                </article>
+                <article data-step="env">
+                    <span class="lab t" data-k="scL5">项目环境</span>
+                    <span class="val t" data-k="scE">被更新的台账以及所有归档的文件，都融入成环境的一部分</span>
+                </article>
+            </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 一个应用场景讲完，再放 11月26日成片 -->
+    <section class="slide cut-slide" id="cutSlide">
+        <div class="film">
+            <video id="cutFilm" src="../assets/vendor-demo-1126-web.mp4" playsinline preload="metadata"></video>
+            <div class="film-bar">
+                <button type="button" class="film-play" id="cutPlay">播放</button>
+                <span class="film-time" id="cutNow">0:00</span>
+                <input class="film-seek" id="cutSeek" type="range" min="0" max="1000" value="0" aria-label="进度">
+                <span class="film-time" id="cutDur">0:00</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 什么样的助理算好的。四条都在，最后一句单独放。 -->
+    <section class="slide good-assist">
+        <div class="frame">
+            <div class="kicker reveal d1 t" data-k="k4c">HOW · 01</div>
+            <h2 class="reveal d2 t" data-k="ga0">像培养一个 PM 一样，<br>去培养一个项目的 AIDC</h2>
+            <div class="ga-sheet reveal d3">
+                <ol class="ga-list">
+                <li>
+                    <span class="no">01</span>
+                    <h3 class="t" data-k="ga1">More visibility with less noise</h3>
+                    <span class="trait t" data-k="ga1t">心无旁骛</span>
+                </li>
+                <li>
+                    <span class="no">02</span>
+                    <h3 class="t" data-k="ga2">Skill 的准确选用</h3>
+                    <span class="trait t" data-k="ga2t">恰如其分</span>
+                </li>
+                <li>
+                    <span class="no">03</span>
+                    <h3 class="t" data-k="ga3">及时反馈</h3>
+                    <span class="trait t" data-k="ga3t">向上对齐</span>
+                </li>
+                <li>
+                    <span class="no">04</span>
+                    <h3 class="t" data-k="ga4">自我优化的能力</h3>
+                    <span class="trait t" data-k="ga4t">闻过则改</span>
+                </li>
+            </ol>
+            </div>
+        </div>
+    </section>
+
+    <!-- 07 WHY：从「AI Assistant 是什么」中间的圈点进来。翻页会跳过。 -->
+    <section class="slide why why-skill" id="whySlide">
+        <div class="frame">
+            <div class="why-bar">
+                <div class="kicker reveal d1 t" data-k="k2b">WHY</div>
+                <button type="button" class="why-back" id="whyBack">返回</button>
+            </div>
+            <h2 class="reveal d2 t" data-k="h2e">为什么用 AIDC?</h2>
+            <div class="why-head">
+                <p class="hook reveal d3 t" data-k="h2f">AIDC <em>≠ 再做一个项目管理平台/系统</em></p>
+                <button type="button" class="why-toggle" id="whyToggle" aria-pressed="false">详情</button>
+            </div>
+            <div class="cmp-wrap reveal d4">
+                <table class="cmp">
+                    <colgroup>
+                        <col class="row-name">
+                        <col class="star">
+                        <col class="star">
+                        <col class="pick">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th class="dim" scope="col"></th>
+                            <th scope="col" class="t" data-k="sp2">继续靠个人习惯</th>
+                            <th scope="col" class="t" data-k="sp1">项目管理平台/系统</th>
+                            <th scope="col" class="pick t" data-k="sp3">AIDC</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row">
+                                <span class="t" data-k="sd0">开发或配置成本</span>
+                                <span class="dim-note t" data-k="sd0n">从零做一套产品，还是在现成工具上配一次</span>
+                            </th>
+                            <td><span class="mark go" aria-label="绿灯：没有开发成本"></span></td>
+                            <td><span class="mark stop" aria-label="红灯：开发成本高"></span></td>
+                            <td class="pick"><span class="mark mid" aria-label="黄灯：有配置成本"></span><span class="say t" data-k="sd0a">基于现成Agent工具与功能，可灵活配置</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">
+                                <span class="t" data-k="sd1">学习及使用成本</span>
+                                <span class="dim-note t" data-k="sd1n">上手难不难，是否增加额外工作量</span>
+                            </th>
+                            <td><span class="mark go" aria-label="绿灯：代价低"></span></td>
+                            <td><span class="mark stop" aria-label="红灯：代价高"></span></td>
+                            <td class="pick"><span class="mark mid" aria-label="黄灯：有一定学习成本"></span><span class="say t" data-k="sd1a">一次配置后融入PM原有工作习惯，减少重复工作</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">
+                                <span class="t" data-k="sd2">调整成本</span>
+                                <span class="dim-note t" data-k="sd2n">改规则快不快，要不要等排期</span>
+                            </th>
+                            <td><span class="mark go" aria-label="绿灯：代价低"></span></td>
+                            <td><span class="mark stop" aria-label="红灯：代价高"></span></td>
+                            <td class="pick"><span class="mark mid" aria-label="黄灯：有调整成本，不是完全没有"></span><span class="say t" data-k="sd2a">项目模版、规则不同只需要用自然语言跟 Agent交流协作</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">
+                                <span class="t" data-k="sd4">对个人的依赖</span>
+                                <span class="dim-note t" data-k="sd4n">规则在人脑子里，还是可交接</span>
+                            </th>
+                            <td><span class="mark stop" aria-label="红灯：很依赖个人"></span></td>
+                            <td><span class="mark go" aria-label="绿灯：少依赖个人"></span></td>
+                            <td class="pick"><span class="mark go" aria-label="绿灯：少依赖个人"></span><span class="say t" data-k="sd4a">Agent负责动作，PM负责复核</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">
+                                <span class="t" data-k="sd5">标准化程度</span>
+                                <span class="dim-note t" data-k="sd5n">做法能不能统一，少靠各人发挥</span>
+                            </th>
+                            <td><span class="mark stop" aria-label="红灯：标准化低"></span></td>
+                            <td><span class="mark go" aria-label="绿灯：标准化高"></span></td>
+                            <td class="pick"><span class="mark mid" aria-label="黄灯：标准化有一定代价"></span><span class="say t" data-k="sd5a">成果文件标准化程度提高，同时也有定制化调整空间</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">
+                                <span class="t" data-k="sd6">及时性</span>
+                                <span class="dim-note t" data-k="sd6n">操作及时性</span>
+                            </th>
+                            <td><span class="mark stop" aria-label="红灯：及时性差"></span></td>
+                            <td><span class="mark mid" aria-label="黄灯：及时性一般"></span></td>
+                            <td class="pick"><span class="mark go" aria-label="绿灯：及时性好"></span><span class="say t" data-k="sd6a">通过自动化设定今日事今日毕</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">
+                                <span class="t" data-k="sd7">可复制性</span>
+                                <span class="dim-note t" data-k="sd7n">换人、换项目能不能接着用</span>
+                            </th>
+                            <td><span class="mark mid" aria-label="黄灯：可复制性一般"></span></td>
+                            <td><span class="mark go" aria-label="绿灯：可复制"></span></td>
+                            <td class="pick"><span class="mark go" aria-label="绿灯：可复制"></span><span class="say t" data-k="sd7a">Skill可复用、可更新、可快速适配</span></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">
+                                <span class="t" data-k="sd8">数据沉淀</span>
+                                <span class="dim-note t" data-k="sd8n">项目数据能否被整合到企业级数据库</span>
+                            </th>
+                            <td><span class="mark stop" aria-label="红灯：难沉淀"></span></td>
+                            <td><span class="mark go" aria-label="绿灯：能沉淀"></span></td>
+                            <td class="pick"><span class="mark go" aria-label="绿灯：能沉淀"></span><span class="say t" data-k="sd8a">Agent在项目信息处理过程中顺带完成数据结构化沉淀</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW：谁来培养。四条，版式跟上页。 -->
+    <section class="slide how-walk" id="howSlide">
+        <div class="frame">
+            <div class="kicker t" data-k="kHow">HOW · 02</div>
+            <h2 class="t" data-k="hHow">谁来培养 AIDC——AIDC 训练师</h2>
+            <ol class="how-qualities">
+                <li><span class="no">01</span><p class="t" data-k="hq1">熟练使用 Agent 工具进行 AI 助理的配置</p></li>
+                <li><span class="no">02</span><p class="t" data-k="hq2">负责组内的使用培训和宣推</p></li>
+                <li><span class="no">03</span><p class="t" data-k="hq3">主要负责维护 AI 助理的 visibility，以及项目上下文的准确性</p></li>
+                <li><span class="no">04</span><p class="t" data-k="hq5">深度参与在项目中，对业务足够了解</p></li>
+            </ol>
+        </div>
+    </section>
+
+    <!-- 最后一页：先是沉淀那张图。下一页是收尾标语，再点一下才放成片。 -->
+    <section class="slide demo-end" id="demoEnd">
+        <div class="frame">
+            <div class="kicker reveal d1 t" data-k="kFu">HOW · 03</div>
+            <h2 class="reveal d1 t" data-k="h9">A Step Further</h2>
+            <p class="sub reveal d2 t" data-k="h9s">让每一次项目经验的沉淀水到渠成</p>
+            <div class="settle reveal d3">
+                <svg class="icon-src" width="0" height="0" aria-hidden="true">
+                    <symbol id="fileSet" viewBox="0 0 136 112">
+                        <path fill="#F3E6E3" stroke="#6E2433" stroke-width="1.6" stroke-linejoin="round" d="M4 18h24l8 8h64v46H4z"/>
+                        <path fill="#F8F1EF" stroke="#6E2433" stroke-width="1.6" stroke-linejoin="round" d="M18 32h24l8 8h64v46H18z"/>
+                        <path fill="#fff" stroke="#6E2433" stroke-width="1.6" stroke-linejoin="round" d="M32 46h24l8 8h64v46H32z"/>
+                        <path d="M48 76h52M48 86h34" fill="none" stroke="#6E2433" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+                    </symbol>
+                    <symbol id="cabinet" viewBox="0 0 100 88">
+                        <rect x="6" y="78" width="88" height="6" rx="2" fill="#6E2433"/>
+                        <rect x="10" y="6" width="80" height="72" rx="4" fill="#F6EEEB" stroke="#6E2433" stroke-width="1.6"/>
+                        <rect x="18" y="14" width="64" height="16" rx="2" fill="#fff" stroke="#6E2433" stroke-width="1.3"/>
+                        <rect x="18" y="34" width="64" height="16" rx="2" fill="#fff" stroke="#6E2433" stroke-width="1.3"/>
+                        <rect x="18" y="54" width="64" height="16" rx="2" fill="#fff" stroke="#6E2433" stroke-width="1.3"/>
+                        <g fill="#6E2433">
+                            <rect x="44" y="20" width="12" height="3.2" rx="1.6"/>
+                            <rect x="44" y="40" width="12" height="3.2" rx="1.6"/>
+                            <rect x="44" y="60" width="12" height="3.2" rx="1.6"/>
+                        </g>
+                    </symbol>
+                    <filter id="currentGlow" x="-40%" y="-40%" width="180%" height="180%">
+                        <feGaussianBlur stdDeviation="1.4" result="blur"/>
+                        <feMerge>
+                            <feMergeNode in="blur"/>
+                            <feMergeNode in="SourceGraphic"/>
+                        </feMerge>
+                    </filter>
+                </svg>
+                <div class="aidc-row">
+                    <div class="aidc-col"><div class="aidc t" data-k="fuP1">AIDC</div><svg class="files" viewBox="0 0 136 112" aria-hidden="true"><use href="#fileSet"/></svg></div>
+                    <div class="aidc-col"><div class="aidc t" data-k="fuP2">AIDC</div><svg class="files" viewBox="0 0 136 112" aria-hidden="true"><use href="#fileSet"/></svg></div>
+                    <div class="aidc-col"><div class="aidc t" data-k="fuP3">AIDC</div><svg class="files" viewBox="0 0 136 112" aria-hidden="true"><use href="#fileSet"/></svg></div>
+                    <div class="aidc-col"><div class="aidc t" data-k="fuP4">AIDC</div><svg class="files" viewBox="0 0 136 112" aria-hidden="true"><use href="#fileSet"/></svg></div>
+                </div>
+                <svg class="threads" viewBox="0 0 1000 72" preserveAspectRatio="none" aria-hidden="true">
+                    <path class="wire" d="M125 0 V32"></path>
+                    <path class="wire" d="M375 0 V32"></path>
+                    <path class="wire" d="M625 0 V32"></path>
+                    <path class="wire" d="M875 0 V32"></path>
+                    <path class="wire" d="M125 26 H875"></path>
+                    <path class="wire" d="M500 26 V72"></path>
+                    <path class="pulse p1" pathLength="100" d="M125 0 V26 H500 V72"></path>
+                    <path class="pulse p2" pathLength="100" d="M375 0 V26 H500 V72"></path>
+                    <path class="pulse p3" pathLength="100" d="M625 0 V26 H500 V72"></path>
+                    <path class="pulse p4" pathLength="100" d="M875 0 V26 H500 V72"></path>
+                </svg>
+                <div class="review">
+                    <div class="agent">
+                        <span class="who t" data-k="fuWho"><i>Senior</i><b>AI DC</b></span>
+                        <span class="role t" data-k="fuRole">审核</span>
+                    </div>
+                </div>
+                <svg class="drop" viewBox="0 0 8 36" preserveAspectRatio="none" aria-hidden="true">
+                    <path class="wire" d="M4 0 V36"></path>
+                    <path class="pulse" pathLength="100" d="M4 0 V36"></path>
+                </svg>
+                <div class="db">
+                    <svg viewBox="0 0 100 88" aria-hidden="true"><use href="#cabinet"/></svg>
+                    <span class="name t" data-k="fuDb">企业数据库</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 收尾标语：视频放出来之前。格式跟前面那页标语一样。 -->
+    <section class="slide slogan-slide end-line" id="endLine">
+        <div class="film">
+            <video id="endFilm" src="../assets/vendor-demo-1123-web.mp4" playsinline preload="metadata"></video>
+            <div class="film-bar">
+                <button type="button" class="film-play" id="endPlay">播放</button>
+                <span class="film-time" id="endNow">0:00</span>
+                <input class="film-seek" id="endSeek" type="range" min="0" max="1000" value="0" aria-label="进度">
+                <span class="film-time" id="endDur">0:00</span>
+            </div>
+        </div>
+        <div class="frame">
+            <p class="mega t" data-k="end1"><em>AIDC</em>, more than <em>DC</em></p>
+        </div>
+    </section>
+
+</main>
+</div>
+
+<div class="progress" aria-hidden="true"><i id="bar"></i></div>
+<div class="edit-hotzone" aria-hidden="true"></div>
+<button class="edit-toggle" id="editToggle" type="button" title="改字（E）">改字</button>
+<div class="saved" id="saved">字已留在这台电脑</div>
+<!-- 你手改过的句子备份：下载 HTML 后会写在这里。Agent 改稿前必须先读，有的 key 不许改字。 -->
+<script type="application/json" id="user-edits-backup">{"k7":"WHAT · 01","h7":"前情回顾 - 每个 skill 只解决一个问题","mx7":"变更关联提醒","p1":"自动化 Automations&nbsp;","p2":"项目规则 Rules","p3":"技能 Skills","p4":"连接器 Tools","p3d":"每个具体的工作该如何完成，assistant 可以在通用skill基础上根据项目情况进行一些定制化调整。","p4d":"接到外面的工具和数据：邮件、企微、飞书、文件夹、数据库，以及任何其他需要调用的工具、应用。","h4a":"刚才那些 skill 不会自己跑。跑起来的是配置出来的 <em>AIDC</em>。","p1d":"Work Buddy、企微里都有这个功能，指定工作定时触发，不用每次都手动发指令。","p2d":"遇到什么任务就去调用哪个 skill，什么情况下需要上报人工复核，写在这里。"}</script>
+
+<script>
+class SlidePresentation {
+    constructor() {
+        this.slides = Array.from(document.querySelectorAll('.slide'));
+        this.current = -1;
+        this.stage = document.getElementById('deckStage');
+        this.bar = document.getElementById('bar');
+        this.bridge = document.getElementById('taglineBridge');
+        this.coverTag = () => document.querySelector('.title-slide .tagline');
+        this.megaTag = () => document.querySelector('.slogan-slide .mega');
+        this._bridgeTimer = null;
+        this._bridging = false;
+        this.setupStageScale();
+        this.setupKeyboardNav();
+        this.setupWheel();
+        this.setupTouchNav();
+        this.hideBridge();
+        const mod = document.getElementById('modSlide');
+        if (mod) mod.classList.remove('expanded', 'expanded-all', 'is-floating', 'show-film', 'show-dc');
+        const why = document.getElementById('whySlide');
+        if (why) why.classList.remove('show-words');
+        const how = document.getElementById('howSlide');
+        if (how) how.classList.remove('show-1', 'show-2', 'show-3', 'show-4', 'show-5');
+        const demoEnd = document.getElementById('demoEnd');
+        if (demoEnd) demoEnd.classList.remove('show-demo');
+        const endLine = document.getElementById('endLine');
+        if (endLine) endLine.classList.remove('show-demo');
+        const links = document.getElementById('modLinks');
+        if (links) links.replaceChildren();
+        this.showSlide(0);
+    }
+
+    setupStageScale() {
+        const scale = () => {
+            const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+            const x = (window.innerWidth - 1920 * factor) / 2;
+            const y = (window.innerHeight - 1080 * factor) / 2;
+            this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+        };
+        scale();
+        window.addEventListener('resize', scale);
+    }
+
+    setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+            if (e.target.isContentEditable) return;
+            if (e.key === ' ' && e.target.closest && e.target.closest('button, input')) return;
+            if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) {
+                e.preventDefault(); this.next();
+            } else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) {
+                e.preventDefault(); this.prev();
+            } else if (e.key === 'Home') this.showSlide(0);
+            else if (e.key === 'End') this.showSlide(this.slides.length - 1);
+        });
+    }
+
+    setupWheel() {
+        let acc = 0;
+        window.addEventListener('wheel', (e) => {
+            if (document.body.classList.contains('editing')) return;
+            e.preventDefault();
+            acc += e.deltaY;
+            if (Math.abs(acc) < 40) return;
+            if (acc > 0) this.next(); else this.prev();
+            acc = 0;
+        }, { passive: false });
+    }
+
+    setupTouchNav() {
+        let x0 = null;
+        window.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+        window.addEventListener('touchend', (e) => {
+            if (x0 == null || document.body.classList.contains('editing')) return;
+            const dx = e.changedTouches[0].clientX - x0;
+            if (Math.abs(dx) > 50) { if (dx < 0) this.next(); else this.prev(); }
+            x0 = null;
+        }, { passive: true });
+    }
+
+    next() {
+        const here = this.slides[this.current];
+        if (here && here.id === 'whySlide') { this.returnFromWhy(); return; }
+        if (here && here.modForward && here.modForward()) return;
+        let i = this.current + 1;
+        if (this.slides[i] && this.slides[i].id === 'whySlide') i += 1;
+        this.showSlide(i);
+    }
+    prev() {
+        const here = this.slides[this.current];
+        if (here && here.id === 'whySlide') { this.returnFromWhy(); return; }
+        if (here && here.modBack && here.modBack()) return;
+        let i = this.current - 1;
+        if (this.slides[i] && this.slides[i].id === 'whySlide') i -= 1;
+        this.showSlide(i);
+    }
+
+    resetWhyWords() {
+        const why = document.getElementById('whySlide');
+        const btn = document.getElementById('whyToggle');
+        if (why) why.classList.remove('show-words');
+        if (btn) {
+            btn.setAttribute('aria-pressed', 'false');
+            btn.textContent = '详情';
+        }
+    }
+
+    openWhy() {
+        this.resetWhyWords();
+        const i = this.slides.findIndex((s) => s.id === 'whySlide');
+        if (i >= 0) this.showSlide(i);
+    }
+
+    returnFromWhy() {
+        this.resetWhyWords();
+        const i = this.slides.findIndex((s) => s.id === 'assistSlide');
+        if (i >= 0) this.showSlide(i);
+    }
+
+    rectInStage(el) {
+        const sr = this.stage.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        const sx = 1920 / sr.width;
+        const sy = 1080 / sr.height;
+        return {
+            x: (r.left - sr.left) * sx,
+            y: (r.top - sr.top) * sy,
+            w: r.width * sx,
+            h: r.height * sy,
+        };
+    }
+
+    // 量字本身，不量整段空白盒子（否则字会停在偏左的位置）
+    inkInStage(el) {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const rects = range.getClientRects();
+        let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+        for (const r of rects) {
+            if (r.width < 1 && r.height < 1) continue;
+            left = Math.min(left, r.left);
+            top = Math.min(top, r.top);
+            right = Math.max(right, r.right);
+            bottom = Math.max(bottom, r.bottom);
+        }
+        if (!isFinite(left)) return this.rectInStage(el);
+        const sr = this.stage.getBoundingClientRect();
+        const sx = 1920 / sr.width;
+        const sy = 1080 / sr.height;
+        return {
+            x: (left - sr.left) * sx,
+            y: (top - sr.top) * sy,
+            w: (right - left) * sx,
+            h: (bottom - top) * sy,
+        };
+    }
+
+    // 桥从一开始就按最终字号排。动画里的放大是把这行大字缩小后再放回 1，不是把封面小字拉大。
+    poseBridge(coverLine) {
+        const b = this.bridge;
+        const cs = getComputedStyle(coverLine);
+        const ink = this.inkInStage(coverLine);
+        const startFs = parseFloat(cs.fontSize) || 40;
+        const endFs = 92;
+        const lh = parseFloat(cs.lineHeight);
+        b.innerHTML = coverLine.innerHTML;
+        b.style.transition = 'none';
+        b.style.transform = 'none';
+        b.style.zoom = '1';
+        b.style.fontSize = `${endFs}px`;
+        b.style.lineHeight = String(lh && startFs ? lh / startFs : 1.35);
+        b.style.fontWeight = cs.fontWeight;
+        b.style.letterSpacing = cs.letterSpacing;
+        b.style.textAlign = 'left';
+        b.style.whiteSpace = 'nowrap';
+        b.style.maxWidth = 'none';
+        b.style.width = 'max-content';
+        b.style.left = `${ink.x}px`;
+        b.style.top = `${ink.y}px`;
+        void b.offsetWidth;
+        const box = this.rectInStage(b);
+        return {
+            startZoom: startFs / endFs,
+            restLeft: 960 - box.w / 2,
+            restTop: 540 - box.h / 2,
+            ink,
+        };
+    }
+
+    placeBridge(left, top, scale) {
+        const b = this.bridge;
+        b.style.transition = 'none';
+        b.style.zoom = '';
+        b.style.transformOrigin = '0 0';
+        b.style.left = `${left}px`;
+        b.style.top = `${top}px`;
+        b.style.transform = scale === 1 ? 'none' : `translate(0px, 0px) scale(${scale})`;
+    }
+
+    // 放大只在动画里发生。停住时拿掉 transform，字按 92px 重新画，不再把小字拉大。
+    settleBridge(pose) {
+        const b = this.bridge;
+        b.style.transition = 'none';
+        b.style.transform = 'none';
+        b.style.zoom = '';
+        b.style.left = `${pose.restLeft}px`;
+        b.style.top = `${pose.restTop}px`;
+    }
+
+    playEm(em, cls) {
+        return new Promise((resolve) => {
+            let settled = false;
+            const finish = () => {
+                if (settled) return;
+                settled = true;
+                em.classList.remove(cls);
+                em.removeEventListener('animationend', finish);
+                resolve();
+            };
+            em.classList.remove(cls);
+            void em.offsetWidth;
+            em.addEventListener('animationend', finish);
+            em.classList.add(cls);
+            setTimeout(finish, 1000);
+        });
+    }
+
+    // 先让 what matters 胀一下，再晃 AI assistant。
+    playSloganBeats(scope) {
+        const matter = [...scope.querySelectorAll('em')].find((node) => node.textContent.trim() === 'what matters');
+        const ai = [...scope.querySelectorAll('em')].find((node) => node.textContent.trim() === 'AI assistant');
+        const run = async () => {
+            if (matter) await this.playEm(matter, 'matter-pop');
+            if (ai) await this.playEm(ai, 'ai-wiggle');
+        };
+        run();
+    }
+
+    waitMs(ms) {
+        return new Promise((resolve) => {
+            clearTimeout(this._bridgeTimer);
+            this._bridgeTimer = setTimeout(resolve, ms);
+        });
+    }
+
+    hideBridge() {
+        const b = this.bridge;
+        const coverLine = this.coverTag();
+        if (b) {
+            b.classList.remove('on');
+            b.style.transition = 'none';
+            b.style.transform = 'none';
+            b.style.zoom = '';
+            b.style.left = '';
+            b.style.top = '';
+            b.innerHTML = '';
+        }
+        if (coverLine) coverLine.classList.remove('is-lent');
+        this.slides[0].classList.remove('is-bridging');
+    }
+
+    // 一次 transform：平移和放大同一条曲线，中间不断开。播完字留在桥上，不换第二套字。
+    async runTaglineBridge(forward) {
+        const cover = this.slides[0];
+        const slogan = this.slides[1];
+        const coverLine = this.coverTag();
+        const mega = this.megaTag();
+        const b = this.bridge;
+        if (!b || !coverLine || !mega) return false;
+
+        this._bridging = true;
+        const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+        try {
+            mega.classList.add('is-waiting');
+            cover.classList.add('visible');
+            coverLine.classList.remove('is-lent');
+            const pose = this.poseBridge(coverLine);
+            coverLine.classList.add('is-lent');
+            cover.classList.add('is-bridging');
+            slogan.classList.add('visible');
+
+            if (forward) {
+                this.placeBridge(pose.ink.x, pose.ink.y, pose.startZoom);
+                b.classList.add('on');
+                void b.offsetWidth;
+                cover.classList.remove('active');
+                slogan.classList.add('active');
+                const dx = pose.restLeft - pose.ink.x;
+                const dy = pose.restTop - pose.ink.y;
+                b.style.transition = `transform 1.05s ${ease}`;
+                b.style.transform = `translate(${dx}px, ${dy}px) scale(1)`;
+                await this.waitMs(1080);
+                this.settleBridge(pose);
+                this.playSloganBeats(b);
+                cover.classList.remove('visible');
+            } else {
+                const dx = pose.restLeft - pose.ink.x;
+                const dy = pose.restTop - pose.ink.y;
+                b.style.transition = 'none';
+                b.style.zoom = '';
+                b.style.transformOrigin = '0 0';
+                b.style.left = `${pose.ink.x}px`;
+                b.style.top = `${pose.ink.y}px`;
+                b.style.transform = `translate(${dx}px, ${dy}px) scale(1)`;
+                b.classList.add('on');
+                cover.classList.add('active', 'visible');
+                void b.offsetWidth;
+                slogan.classList.remove('active');
+                b.style.transition = `transform 1.05s ${ease}`;
+                b.style.transform = `translate(0px, 0px) scale(${pose.startZoom})`;
+                await this.waitMs(1080);
+                coverLine.classList.remove('is-lent');
+                b.classList.remove('on');
+                b.innerHTML = '';
+                b.style.transform = 'none';
+                b.style.zoom = '';
+                cover.classList.remove('is-bridging');
+                slogan.classList.remove('visible', 'active');
+            }
+        } finally {
+            this._bridging = false;
+        }
+        return true;
+    }
+
+    showSlide(index) {
+        if (this._bridging) return;
+        const next = Math.max(0, Math.min(index, this.slides.length - 1));
+        if (next === this.current) return;
+        const prev = this.current;
+        const bridgeFwd = prev === 0 && next === 1;
+        const bridgeBack = prev === 1 && next === 0;
+
+        if (bridgeFwd || bridgeBack) {
+            this.current = next;
+            this.bar.style.width = ((this.current + 1) / this.slides.length * 100) + '%';
+            this.runTaglineBridge(bridgeFwd);
+            return;
+        }
+
+        if (prev === 1) this.hideBridge();
+        this.current = next;
+        this.slides.forEach((slide, i) => {
+            const on = i === this.current;
+            slide.classList.toggle('active', on);
+            slide.classList.toggle('visible', on);
+        });
+        if (next === 1) this.parkSloganBig();
+        this.bar.style.width = ((this.current + 1) / this.slides.length * 100) + '%';
+        this.syncFilm();
+    }
+
+    syncFilm() {
+        const film = document.getElementById('skillFilm');
+        const slide = document.getElementById('modSlide');
+        if (film && slide && this.slides[this.current] !== slide) film.pause();
+
+        const cut = document.getElementById('cutFilm');
+        const cutSlide = document.getElementById('cutSlide');
+        if (!cut || !cutSlide) return;
+        if (this.slides[this.current] === cutSlide) {
+            cut.currentTime = 0;
+            const playing = cut.play();
+            if (playing && playing.catch) playing.catch(() => {});
+        } else {
+            cut.pause();
+        }
+
+        const end = document.getElementById('endFilm');
+        const endSlide = document.getElementById('endLine');
+        if (end && endSlide && (this.slides[this.current] !== endSlide || !endSlide.classList.contains('show-demo'))) {
+            end.pause();
+        }
+    }
+
+    parkSloganBig() {
+        const cover = this.slides[0];
+        const coverLine = this.coverTag();
+        const mega = this.megaTag();
+        const b = this.bridge;
+        if (!cover || !coverLine || !b) return;
+        if (mega) mega.classList.add('is-waiting');
+        cover.classList.add('visible');
+        coverLine.classList.remove('is-lent');
+        const pose = this.poseBridge(coverLine);
+        this.settleBridge(pose);
+        coverLine.classList.add('is-lent');
+        cover.classList.remove('visible', 'active');
+        b.classList.add('on');
+    }
+}
+
+class Editor {
+    constructor() {
+        this.isActive = false;
+        // 钥匙固定，禁止再换名。只存你手改过的句子。
+        this.key = 'vendor-skills-deck-p2-edits';
+        this.toggle = document.getElementById('editToggle');
+        this.saved = document.getElementById('saved');
+        this.backup = document.getElementById('user-edits-backup');
+        this.nodes = Array.from(document.querySelectorAll('.t[data-k]'));
+        this.byKey = new Map(this.nodes.map((node) => [node.dataset.k, node]));
+        this.restore();
+        this.paintThemeEm();
+        this.bind();
+    }
+
+    bind() {
+        const hotzone = document.querySelector('.edit-hotzone');
+        let hideTimeout = null;
+        const show = () => { clearTimeout(hideTimeout); this.toggle.classList.add('show'); };
+        const hide = () => {
+            hideTimeout = setTimeout(() => {
+                if (!this.isActive) this.toggle.classList.remove('show');
+            }, 400);
+        };
+        hotzone.addEventListener('mouseenter', show);
+        hotzone.addEventListener('mouseleave', hide);
+        hotzone.addEventListener('click', () => this.toggleEditMode());
+        this.toggle.addEventListener('mouseenter', show);
+        this.toggle.addEventListener('mouseleave', hide);
+        this.toggle.addEventListener('click', () => this.toggleEditMode());
+        document.addEventListener('keydown', (e) => {
+            const typing = e.target.isContentEditable;
+            if ((e.key === 'e' || e.key === 'E') && !typing && !e.metaKey && !e.ctrlKey) {
+                e.preventDefault(); this.toggleEditMode();
+            }
+            if ((e.key === 's' || e.key === 'S') && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault(); this.download();
+            }
+        });
+        this.nodes.forEach((node) => {
+            node.addEventListener('input', () => this.persistKey(node.dataset.k));
+            node.addEventListener('blur', () => this.foldBlank(node));
+        });
+    }
+
+    toggleEditMode() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        this.toggle.classList.toggle('active', this.isActive);
+        this.toggle.classList.add('show');
+        this.toggle.textContent = this.isActive ? '改完' : '改字';
+        this.nodes.forEach((node) => {
+            node.setAttribute('contenteditable', this.isActive ? 'true' : 'false');
+            if (!this.isActive) node.removeAttribute('contenteditable');
+        });
+        if (!this.isActive) {
+            // 点「改完」：把手改过的全部再存一遍，并写进页面备份
+            this.nodes.forEach((node) => {
+                this.foldBlank(node);
+                if (node.getAttribute('data-locked') === '1') this.persistKey(node.dataset.k);
+            });
+            this.syncBackupTag();
+            this.flashSaved('手改已锁进这台电脑');
+        }
+    }
+
+    readStore() {
+        try { return JSON.parse(localStorage.getItem(this.key) || '{}') || {}; } catch (err) { return {}; }
+    }
+
+    readBackup() {
+        if (!this.backup) return {};
+        try { return JSON.parse(this.backup.textContent || '{}') || {}; } catch (err) { return {}; }
+    }
+
+    writeStore(data) {
+        try { localStorage.setItem(this.key, JSON.stringify(data)); } catch (err) {}
+    }
+
+    syncBackupTag() {
+        if (!this.backup) return;
+        this.backup.textContent = JSON.stringify(this.readStore());
+    }
+
+    isBlank(node) {
+        return !((node.textContent || '').replace(/\u00a0/g, ' ').trim());
+    }
+
+    // 句子删光后，浏览器会留一个空行。How 里这种空行直接收掉。
+    foldBlank(node) {
+        if (!node || !node.closest('#howSlide')) return;
+        if (!this.isBlank(node)) {
+            node.classList.remove('is-blank');
+            return;
+        }
+        node.innerHTML = '';
+        node.classList.add('is-blank');
+        const k = node.dataset.k;
+        if (!k) return;
+        const data = this.readStore();
+        if (data[k] === '') return;
+        node.setAttribute('data-locked', '1');
+        data[k] = '';
+        this.writeStore(data);
+        this.syncBackupTag();
+    }
+
+    persistKey(k) {
+        const node = this.byKey.get(k);
+        if (!node || !k) return;
+        node.setAttribute('data-locked', '1');
+        const data = this.readStore();
+        data[k] = this.isBlank(node) ? '' : node.innerHTML;
+        this.writeStore(data);
+        this.syncBackupTag();
+    }
+
+    flashSaved(msg) {
+        if (msg) this.saved.textContent = msg;
+        this.saved.classList.add('on');
+        setTimeout(() => {
+            this.saved.classList.remove('on');
+            this.saved.textContent = '字已留在这台电脑';
+        }, 1400);
+    }
+
+    // 你后加的「企微共享文档 / 企微网盘」单独亮。白底盖住的那版，打开时改成这个亮法，字不动。
+    highlightWecom(html) {
+        if (typeof html !== 'string') return html;
+        const plain = html.replace(/<span style="background-color:\s*rgb\(255,\s*255,\s*255\);?">([\s\S]*?)<\/span>/gi, '$1');
+        let tagged = plain.replace(
+            /到<span class="bit">企微共享文档的采购包台账<i>连接器<\/i><\/span>，并将邮件及附件归档至(?:企微<span class="bit">网盘共享文件夹|<span class="bit">企微网盘共享文件夹)<i>连接器<\/i><\/span>/,
+            '到<span class="bit">企微共享文档<i>连接器</i></span>的采购包台账，并将邮件及附件归档至<span class="bit">企微网盘<i>连接器</i></span>共享文件夹'
+        );
+        if (!tagged.includes('每天晚上5点<i>自动化</i>')) {
+            tagged = tagged.replace(
+                '每天晚上5点通过企微机器人向我汇报今天的工作情况和待定事项。',
+                '<span class="bit">每天晚上5点<i>自动化</i></span>通过<span class="bit">企微机器人<i>连接器</i></span><span class="bit">向我汇报今天的工作情况和待定事项<i>项目规则</i></span>。'
+            );
+        }
+        ['向我汇报今天的工作情况和待定事项', '向我汇报今天的工作情况和待办事项'].forEach((phrase) => {
+            if (tagged.includes(phrase + '<i>项目规则</i>') || !tagged.includes(phrase)) return;
+            tagged = tagged.replace(phrase, '<span class="bit">' + phrase + '<i>项目规则</i></span>');
+        });
+        return tagged;
+    }
+
+    restore() {
+        // 这三句用户点名不要了，打开时从锁里拿掉，改回页面上的字
+        const release = ['mx1', 'mx11', 'mx12'];
+        const stored = this.readStore();
+        const backed = this.readBackup();
+        let dropped = false;
+        release.forEach((k) => {
+            if (k in stored) { delete stored[k]; dropped = true; }
+            if (k in backed) { delete backed[k]; dropped = true; }
+            const node = this.byKey.get(k);
+            if (node) node.removeAttribute('data-locked');
+        });
+        if (dropped) this.writeStore(stored);
+        // 浏览器存档优先；没有则用文件里的 #user-edits-backup（你下载过的那份）
+        const data = { ...backed, ...stored };
+        Object.keys(data).forEach((k) => {
+            const node = this.byKey.get(k);
+            if (!node || typeof data[k] !== 'string') return;
+            // 以前有一次把整段标签存进了句子里，打开时只留字
+            if (data[k].trim().startsWith('<div')) {
+                const tmp = document.createElement('div');
+                tmp.innerHTML = data[k];
+                data[k] = (tmp.textContent || '').trim();
+            }
+            if (k === 'sc1') {
+                data[k] = this.highlightWecom(data[k]);
+                data[k] = data[k].replace(/AI [Aa]ssistant/g, 'AI 助理');
+                data[k] = data[k].replace(/到(?:<span class="bit">)?企微共享文档(?:<i>连接器<\/i>\s*<\/span>)?(?:的)?采购包台账(?:<i>连接器<\/i>\s*<\/span>)?/g, '等信息同步到采购包台账');
+                data[k] = data[k].replace(/等相关信息(\s*<i>[^<]*<\/i>\s*<\/span>\s*)?等信息同步到采购包台账/g, '等信息同步到采购包台账$1');
+                data[k] = data[k].replace(/等相关信息到采购台账上/g, '等信息同步到采购包台账');
+                data[k] = data[k].replace(/等相关信息到采购平台上/g, '等信息同步到采购包台账');
+                data[k] = data[k].replace(/到采购平台上/g, '等信息同步到采购包台账');
+                data[k] = data[k].replace(/<span class="bit">\s*企微共享文档\s*<i>连接器<\/i>\s*<\/span>/g, '');
+                data[k] = data[k].replace(/企微共享文档/g, '');
+                data[k] = data[k].replace(/每天晚上\s*5\s*点/g, '自动化工作完成后');
+                const videoOnly = data[k].replace(/。?\s*当?(?:<span[^>]*>)?\s*识别到供应商[\s\S]*$/, '').trim();
+                if (videoOnly) data[k] = videoOnly;
+                if (!data[k].includes('自动化工作完成后') && data[k].includes('共享文件夹')) {
+                    data[k] = data[k].replace(
+                        /共享文件夹。?/,
+                        '共享文件夹。<span class="bit">自动化工作完成后<i>自动化</i></span>通过<span class="bit">企微机器人<i>连接器</i></span><span class="bit">向我汇报今天的工作情况和待定事项<i>项目规则</i></span>。'
+                    );
+                }
+                if (!/[。！？]$/.test(data[k].replace(/<[^>]+>/g, '').trim())) data[k] += '。';
+            }
+            if (k === 'sc2') {
+                data[k] = data[k].replace(/<span class="bit">自动化工作完成后<i>自动化<\/i><\/span>通过<span class="bit">企微机器人<i>连接器<\/i><\/span><span class="bit">向我汇报今天的工作情况和待定事项<i>项目规则<\/i><\/span>。?/g, '');
+                data[k] = data[k].replace(/<span class="bit">每天晚上5点<i>自动化<\/i><\/span>通过<span class="bit">企微机器人<i>连接器<\/i><\/span><span class="bit">向我汇报今天的工作情况和待定事项<i>项目规则<\/i><\/span>。?/g, '');
+                data[k] = data[k].replace(/每天晚上\s*5\s*点通过企微机器人向我汇报今天的工作情况和待定事项。?/g, '');
+            }
+            if (k === 'p4' && data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim() === '连接器 MCP') {
+                data[k] = '连接器 Tools';
+            }
+            if (k === 'pbase' && data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim() === 'Agent 底座') {
+                data[k] = 'Agent';
+            }
+            if (k === 'scM' && data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '').replace(/\s+/g, '') === '待处理邮件文件夹企微共享文档企微网盘企微机器人') {
+                data[k] = '邮箱<br>企微';
+            }
+            if (k === 'scA' && data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, '') === '每天早上9点，轮询待处理邮件') {
+                data[k] = '每天早上 9 点，轮询待处理邮件<br>工作完成后，通过企微机器人汇报';
+            }
+            if (k === 'scR') {
+                const rulePlain = data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, '');
+                if (rulePlain === '当识别到供应商PO下发里程碑邮件，才更新时间线并生成请款单自动化工作完成后，向我汇报当天工作和待定事项' || rulePlain === '当识别到供应商PO下发里程碑邮件，才更新时间线并生成请款单晚上向我汇报当天工作和待定事项' || rulePlain === '识别到供应商PO已下发，才更新时间线并生成请款单晚上向我汇报当天工作和待定事项') {
+                    data[k] = '识别到 PO 下发，更新时间线并生成请款单';
+                }
+            }
+            if (k === 'scS') {
+                const skillPlain = data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '').replace(/\s+/g, '');
+                if (skillPlain === 'mail-sort·分拣邮件vendor-timeline·供应商时间线fill-form·请款填写' || skillPlain === '分拣邮件供应商时间线、请款填写后两件等识别到PO下发再做') {
+                    data[k] = 'mail-sort · 分拣邮件<br>vendor-timeline · 供应商时间线<br>fill-form · 请款填写';
+                }
+            }
+            if (k === 'h9') {
+                const furTitle = data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+                if (furTitle === '回到已经能跑的三件事' || furTitle === 'Furthermore' || furTitle === 'A step further') data[k] = 'A Step Further';
+            }
+            if (k === 'k4c' && data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '').replace(/\s+/g, '').trim() === 'WHAT·04') {
+                data[k] = 'HOW · 01';
+            }
+            if (k === 'kHow' && data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '').replace(/\s+/g, '').trim() === 'HOW') {
+                data[k] = 'HOW · 02';
+            }
+            if (k === 'kFu') {
+                const furNo = data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '').replace(/\s+/g, '').trim();
+                if (furNo === 'FURTHER·01' || furNo === 'FURTHERMORE') data[k] = 'HOW · 03';
+            }
+            if (k === 'fuWho') {
+                const who = data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '').replace(/\s+/g, '').trim();
+                if (who === 'AIAgent' || who === 'Agent' || who === 'SeniorAIDC') data[k] = '<i>Senior</i><b>AI DC</b>';
+            }
+            if (k === 'ga0' && data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim() === '什么样的 AI 助理，才算好的助理？') {
+                data[k] = '像培养一个 PM 一样，<br>去培养一个项目的 AIDC';
+            }
+            if (k === 'ga3') {
+                const ga3plain = data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, '').trim();
+                if (ga3plain === '完整的反馈机制' || ga3plain === '即时反馈') data[k] = '及时反馈';
+            }
+            if (k === 'end1' && data[k].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() === 'AIDC more than DC') {
+                data[k] = '<em>AIDC</em>, more than <em>DC</em>';
+            }
+            if (k === 'dc1' && data[k].replace(/<[^>]+>/g, '').replace(/\s+/g, '') === 'DocumentController') {
+                data[k] = 'Document Controller';
+            }
+            if (k === 'ga1') {
+                const ga1plain = data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+                if (ga1plain === 'More visibility, less noise') data[k] = 'More visibility with less noise';
+            }
+            if (k === 'ga1t' && data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '').replace(/\s+/g, '').trim() === '专注') {
+                data[k] = '心无旁骛';
+            }
+            if (k === 'ga2t' && data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '').replace(/\s+/g, '').trim() === '精准') {
+                data[k] = '恰如其分';
+            }
+            if (k === 'ga3t') {
+                const ga3trait = data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, '').trim();
+                if (ga3trait === '及时反馈' || ga3trait === '敏锐' || ga3trait === '严谨' || ga3trait === '一丝不苟') data[k] = '向上对齐';
+            }
+            if (k === 'ga4' && data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, '').trim() === '自我优化的机制') {
+                data[k] = '自我优化的能力';
+            }
+            if (k === 'ga4t') {
+                const ga4trait = data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, '').trim();
+                if (ga4trait === '善复盘' || ga4trait === '复盘' || ga4trait === '精进' || ga4trait === '受教') data[k] = '闻过则改';
+            }
+            if (k === 'hHow') {
+                const howTitle = data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '').replace(/\s+/g, '').trim();
+                const oldHow = [
+                    'AIagent真正落地，分为几步？', 'AIagent真正落地，分为几步?',
+                    'AIAgent真正落地，分为几步？', 'AIAgent真正落地，分为几步?',
+                    'AIAssistant真正落地，分为几步？', 'AIAssistant真正落地，分为几步?',
+                    'AIDC真正落地，分为几步？', 'AIDC真正落地，分为几步?',
+                    'AI助理训练师', 'AIDC训练师', 'AIDC养成计划', '谁来培养AIDC'
+                ];
+                if (oldHow.indexOf(howTitle) !== -1) data[k] = '谁来培养 AIDC——AIDC 训练师';
+            }
+            if (k === 'hq3') {
+                const hq3plain = data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '').replace(/\s+/g, '').trim();
+                if (hq3plain === '主要负责维护AI助理的visibility' || hq3plain === '主要负责维护AIDC的visibility') {
+                    data[k] = '主要负责维护 AI 助理的 visibility，以及项目上下文的准确性';
+                }
+            }
+            const howSpoken = {
+                hw1a: ['哪些活是可以交给 AI 做的，哪些工作一定要留给 PM', ['到底哪些活是需要交给 AI 做的，哪些工作是要留给人做判断的？', '哪些活交给 AI，哪些留给人判断']],
+                hw2: ['Skill 转化', ['需求怎么变成 Skill']],
+                hw2c: ['每一个 skill 应该像<em>小积木</em>：<em>小而精</em>。只有足够独立、接口也足够清晰，才好灵活选用和调整。', ['每一个 skill 应该像小积木', '模块化的 skill，每一个都该像小积木：小而精。只有足够独立、接口也足够清晰，才好灵活选用和调整。', '模块化的 skill 要像小积木：小而精。独立、接口清楚，才好灵活选用和调整。']],
+                hw3: ['配置 AI 助理', ['配置 Agent']],
+                hw3c: ['老板指令明确，员工才可以做得<em>又细、又快、又准确</em>', ['大家可以过一把当领导的瘾：老板指令明确，员工才可以做得又细、又快、又准确。', '指令明确，才又细、又快、又准。']],
+            };
+            if (howSpoken[k]) {
+                const plain = data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+                const olds = howSpoken[k][1].map((s) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
+                if (olds.indexOf(plain) !== -1) data[k] = howSpoken[k][0];
+            }
+            const whySpoken = {
+                h2e: ['为什么是 AI Assistant，不是新平台', '为什么用 AI Assistant?'],
+                h2f: ['AI Assistant ≠ 再做一个运营平台', 'AI Assistant <em>≠ 再做一个项目管理平台/系统</em>'],
+                sp1: ['买 / 上系统', '项目管理平台/系统'],
+                sd0n: ['从零做一套，还是在现成工具上配一次', '从零做一套产品，还是在现成工具上配一次'],
+                sd1: ['学习成本', '学习及使用成本'],
+                sd1n: ['上手难不难，要不要换工作台', '上手难不难，是否增加额外工作量'],
+                sd6: ['即时性', '及时性'],
+                sd8n: ['过程能不能留下可复用的记录', '项目数据能否被整合到企业级数据库'],
+                sd0a: ['配一次，不另做平台', '基于现成Agent工具与功能，可灵活配置'],
+                sd1a: ['不用换工作台', '一次配置后融入PM原有工作习惯，减少重复工作'],
+                sd2a: ['有成本，不是零', '项目模版、规则不同只需要用自然语言跟 Agent交流协作'],
+                sd4a: ['规则能交接', 'Agent负责动作，PM负责复核'],
+                sd5a: ['能齐，也能调', '成果文件标准化程度提高，同时也有定制化调整空间'],
+                sd6a: ['挂在现成工具上', '通过自动化设定今日事今日毕'],
+                sd7a: ['换项目能接着用', 'Skill可复用、可更新、可快速适配'],
+                sd8a: ['信息顺手留下', 'Agent在项目信息处理过程中顺带完成数据结构化沉淀'],
+            };
+            if (whySpoken[k]) {
+                const plainWhy = data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+                if (plainWhy === whySpoken[k][0]) data[k] = whySpoken[k][1];
+            }
+            if (k === 'mem1') {
+                const memPlain = data[k].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+                const oldMem = [
+                    'AI Assistant, new member of the team.',
+                    'AIDC, new member of the team.',
+                    'AIDC, More than DC.',
+                    'AIDC, More than DC'
+                ];
+                if (oldMem.indexOf(memPlain) !== -1) {
+                    data[k] = '<em>AIDC</em>,<br>a new member of the team';
+                }
+            }
+            if (k === 't2' || k === 'bridge1') {
+                data[k] = data[k].replace(/AIDC/g, 'AI assistant');
+            } else if (k === 'hq1' || k === 'hq3') {
+                // 这两句用户写明是「AI 助理」，不要收成 AIDC
+                data[k] = data[k].replace(/AIDC(?=[\u4e00-\u9fff])/g, 'AIDC ');
+            } else {
+                data[k] = data[k]
+                    .replace(/AI\s*<br\s*\/?>\s*助理/g, 'AIDC')
+                    .replace(/AI\s*<br\s*\/?>\s*Assistant/gi, 'AIDC')
+                    .replace(/AI\s+assistant/gi, 'AIDC')
+                    .replace(/AI\s*助理/g, 'AIDC')
+                    .replace(/AIDC(?=[\u4e00-\u9fff])/g, 'AIDC ');
+            }
+            node.innerHTML = data[k];
+            node.setAttribute('data-locked', '1');
+            if (node.closest('#howSlide') && this.isBlank(node)) {
+                node.innerHTML = '';
+                node.classList.add('is-blank');
+                data[k] = '';
+            }
+        });
+        if (Object.keys(data).length) {
+            this.writeStore(data);
+            this.syncBackupTag();
+        }
+    }
+
+    // 只给未上锁、或句子里仍有该词的地方补主题色；不改你锁住的用词
+    paintThemeEm() {
+        const marks = {
+            h4m: '如奶油般融化',
+            h5m: '结构化表单',
+            h6m: '关键节点',
+        };
+        Object.keys(marks).forEach((k) => {
+            const node = this.byKey.get(k);
+            const phrase = marks[k];
+            if (!node || !phrase) return;
+            if ([...node.querySelectorAll('em')].some((em) => em.textContent === phrase)) return;
+            if (!node.textContent.includes(phrase)) return;
+            const safe = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            node.innerHTML = node.innerHTML.replace(new RegExp(safe), `<em>${phrase}</em>`);
+        });
+    }
+
+    download() {
+        this.nodes.forEach((node) => {
+            if (node.getAttribute('data-locked') === '1') this.persistKey(node.dataset.k);
+        });
+        this.syncBackupTag();
+        const was = this.isActive;
+        if (was) this.toggleEditMode();
+
+        const deck = document.querySelector('.deck-stage');
+        const bridge = document.getElementById('taglineBridge');
+        const bar = document.getElementById('bar');
+        const svg = document.getElementById('modLinks');
+        const slides = Array.from(document.querySelectorAll('.slide'));
+        const keep = {
+            deck: deck.getAttribute('style'),
+            bridgeStyle: bridge.getAttribute('style'),
+            bridgeClass: bridge.className,
+            bridgeHtml: bridge.innerHTML,
+            slides: slides.map((s) => s.className),
+            svg: svg ? svg.innerHTML : '',
+            bar: bar.getAttribute('style'),
+        };
+        deck.removeAttribute('style');
+        bridge.className = 'tagline-bridge';
+        bridge.removeAttribute('style');
+        bridge.innerHTML = '';
+        slides.forEach((s, i) => {
+            s.classList.remove('active', 'visible', 'expanded', 'expanded-all', 'is-floating', 'is-bridging', 'show-words', 'show-film', 'show-dc', 'show-demo', 'show-auto', 'show-rule', 'show-mod', 'show-rest', 'show-env', 'show-1', 'show-2', 'show-3', 'show-4', 'show-5');
+            if (i === 0) s.classList.add('active', 'visible');
+        });
+        if (svg) svg.innerHTML = '';
+        bar.removeAttribute('style');
+
+        const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+        if (keep.deck) deck.setAttribute('style', keep.deck);
+        bridge.className = keep.bridgeClass;
+        if (keep.bridgeStyle) bridge.setAttribute('style', keep.bridgeStyle);
+        bridge.innerHTML = keep.bridgeHtml;
+        slides.forEach((s, i) => { s.className = keep.slides[i]; });
+        if (svg) svg.innerHTML = keep.svg;
+        if (keep.bar) bar.setAttribute('style', keep.bar);
+
+        if (was) this.toggleEditMode();
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = '供应商管理演示-阶段二.html';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        this.flashSaved('已下载（含你锁住的字）');
+    }
+}
+
+/* ===========================================
+   WHAT 页：先平铺全图，再按按钮点亮本次功能点
+   =========================================== */
+(function setupMapReveal() {
+    const slide = document.querySelector('section.map');
+    const btn = document.getElementById('mapToggle');
+    if (!slide || !btn) return;
+
+    const setState = (on) => {
+        slide.classList.toggle('show-done', on);
+        btn.classList.toggle('is-on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.textContent = on ? '收起对勾' : '显示本次落地';
+    };
+
+    btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setState(!slide.classList.contains('show-done'));
+    });
+
+    // 离开此页时收回，下次进来仍是全图
+    const observer = new MutationObserver(() => {
+        if (!slide.classList.contains('visible') && slide.classList.contains('show-done')) {
+            setState(false);
+        }
+    });
+    observer.observe(slide, { attributes: true, attributeFilter: ['class'] });
+})();
+
+/* ===========================================
+   原则页：三大 Skill 由详缩略 → 铺满的平行功能网络
+   =========================================== */
+(function setupModExpand() {
+    const slide = document.getElementById('modSlide');
+    const btn = document.getElementById('modToggle');
+    const svg = document.getElementById('modLinks');
+    if (!slide || !btn || !svg) return;
+
+    const W = 1000;
+    const H = 560;
+    const pos = {
+        mail: [6.5, 42], bot: [6.5, 55], moreIn: [6.5, 68], rfp: [8.8, 29],
+        cost: [26, 16], sched: [26, 29], ledger: [26, 42], risk: [26, 55], chglog: [26, 68], chg: [26, 81], moreBuy: [26, 90],
+        cash: [46, 16], time: [46, 42], fill: [46, 81],
+        weekly: [66, 16], chase: [66, 42], retro: [66, 68], moreMid: [66, 81],
+        site: [86, 16], qa: [86, 29], mat: [86, 42], moreSite: [86, 55],
+        dwg: [86, 74], arch: [86, 86], moreDes: [86, 94],
+    };
+    const edges = [
+        // 邮件分拣：直采左列，再加供应商节点、请款
+        ['mail', 'cost'], ['mail', 'sched'], ['mail', 'ledger'], ['mail', 'risk'], ['mail', 'chglog'], ['mail', 'time'], ['mail', 'fill'],
+        // 前面那组 RFP、清标：挨着邮件分拣，接到成本、台账和供应商节点
+        ['rfp', 'mail'], ['rfp', 'cost'], ['rfp', 'ledger'], ['rfp', 'time'],
+        // Bot聊天框：跟邮件分拣一样，只进直采左列
+        ['bot', 'cost'], ['bot', 'sched'], ['bot', 'ledger'], ['bot', 'risk'], ['bot', 'chglog'],
+        // 直采框里汇到供应商节点；变更记录接下方的变更关联提醒
+        ['cash', 'time'], ['cost', 'time'], ['sched', 'time'], ['ledger', 'time'], ['risk', 'time'], ['chglog', 'time'], ['chg', 'time'],
+        ['chglog', 'chg'],
+        ['fill', 'time'],
+        // 同一批再接到周报
+        ['cash', 'weekly'], ['cost', 'weekly'], ['sched', 'weekly'], ['ledger', 'weekly'], ['risk', 'weekly'], ['chglog', 'weekly'], ['chg', 'weekly'], ['time', 'weekly'],
+        // 周报往下是催办；催办分到施工三块、设计两块，再接到复盘
+        ['weekly', 'chase'], ['weekly', 'site'],
+        ['time', 'chase'], ['fill', 'chase'], ['chase', 'retro'], ['retro', 'risk'],
+        ['chase', 'site'], ['chase', 'qa'], ['chase', 'mat'], ['chase', 'dwg'], ['chase', 'arch'],
+        // 施工、设计框里上下相邻的
+        ['site', 'qa'], ['qa', 'mat'], ['dwg', 'arch'],
+    ];
+
+    const core = new Set(['mail', 'rfp', 'cost', 'sched', 'ledger', 'risk', 'chglog', 'chg', 'moreBuy', 'cash', 'time', 'fill']);
+    const clearLinks = () => { while (svg.firstChild) svg.removeChild(svg.firstChild); };
+
+    // 格子宽 13%、高 8.5%。同一侧的线共用边上的一个点。
+    const boxW = 15;
+    const boxH = 8.5;
+    const port = (id, other) => {
+        const [x, y] = pos[id];
+        const [ox, oy] = pos[other];
+        const dx = ox - x;
+        const dy = oy - y;
+        if (Math.abs(dx) >= 8) {
+            return [x + Math.sign(dx) * boxW / 2, y];
+        }
+        const down = dy === 0 ? 1 : Math.sign(dy);
+        return [x, y + down * boxH / 2];
+    };
+
+    const drawLinks = () => {
+        clearLinks();
+        edges.forEach((item) => {
+            const [a, b, kind] = item;
+            if (!pos[a] || !pos[b]) return;
+            const pa = port(a, b);
+            const pb = port(b, a);
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', String((pa[0] / 100) * W));
+            line.setAttribute('y1', String((pa[1] / 100) * H));
+            line.setAttribute('x2', String((pb[0] / 100) * W));
+            line.setAttribute('y2', String((pb[1] / 100) * H));
+            const cls = [];
+            if (kind) cls.push(kind);
+            if (!core.has(a) || !core.has(b)) cls.push('later');
+            if (cls.length) line.setAttribute('class', cls.join(' '));
+            line.dataset.a = a;
+            line.dataset.b = b;
+            svg.appendChild(line);
+        });
+    };
+
+    let step = 0;
+    let floatTimer = null;
+    let collapseTimer = null;
+    let floatRaf = 0;
+
+    const sideOf = (id, other) => {
+        const [x, y] = pos[id];
+        const [ox, oy] = pos[other];
+        const dx = ox - x;
+        const dy = oy - y;
+        if (Math.abs(dx) >= 8) return dx > 0 ? 'right' : 'left';
+        return (dy === 0 ? 1 : Math.sign(dy)) > 0 ? 'bottom' : 'top';
+    };
+    const pointOn = (rect, side) => {
+        if (side === 'right') return [rect.right, rect.top + rect.height / 2];
+        if (side === 'left') return [rect.left, rect.top + rect.height / 2];
+        if (side === 'bottom') return [rect.left + rect.width / 2, rect.bottom];
+        return [rect.left + rect.width / 2, rect.top];
+    };
+    const stopFollow = () => {
+        if (floatRaf) cancelAnimationFrame(floatRaf);
+        floatRaf = 0;
+    };
+    // 卡片各自在浮，线如果还停在原位就会脱开。每一帧按卡片现在的边重新接上。
+    const followLinks = () => {
+        floatRaf = 0;
+        if (!slide.classList.contains('is-floating')) return;
+        const vb = svg.getBoundingClientRect();
+        if (vb.width && vb.height) {
+            const rects = {};
+            slide.querySelectorAll('[data-id]').forEach((el) => {
+                rects[el.dataset.id] = el.getBoundingClientRect();
+            });
+            svg.querySelectorAll('line').forEach((line) => {
+                const ra = rects[line.dataset.a];
+                const rb = rects[line.dataset.b];
+                if (!ra || !rb || !ra.width || !rb.width) return;
+                const pa = pointOn(ra, sideOf(line.dataset.a, line.dataset.b));
+                const pb = pointOn(rb, sideOf(line.dataset.b, line.dataset.a));
+                line.setAttribute('x1', String(((pa[0] - vb.left) / vb.width) * W));
+                line.setAttribute('y1', String(((pa[1] - vb.top) / vb.height) * H));
+                line.setAttribute('x2', String(((pb[0] - vb.left) / vb.width) * W));
+                line.setAttribute('y2', String(((pb[1] - vb.top) / vb.height) * H));
+            });
+        }
+        floatRaf = requestAnimationFrame(followLinks);
+    };
+    const tuneFloat = () => {
+        const lifts = [-8, -15, -11, -18, -9, -13, -7, -16];
+        const depths = [8, 26, 14, 34, 6, 22, 12, 30];
+        const durs = [5.1, 6.4, 4.7, 5.8, 6.9, 5.4, 4.5, 6.1];
+        slide.querySelectorAll('.mod-skill, .mod-peer').forEach((el, i) => {
+            el.style.setProperty('--lift', lifts[i % lifts.length] + 'px');
+            el.style.setProperty('--z', depths[i % depths.length] + 'px');
+            el.style.setProperty('--fd', durs[i % durs.length] + 's');
+            el.style.setProperty('--fw', (-((i * 0.37) % 4)).toFixed(2) + 's');
+        });
+    };
+
+    const setStep = (next) => {
+        if (floatTimer) { clearTimeout(floatTimer); floatTimer = null; }
+        if (collapseTimer) { clearTimeout(collapseTimer); collapseTimer = null; }
+        step = next;
+
+        if (next === 0) {
+            stopFollow();
+            clearLinks();
+            slide.classList.remove('is-floating', 'expanded-all');
+            slide.querySelectorAll('.mod-skill, .mod-peer').forEach((el) => {
+                el.style.animation = 'none';
+                el.style.translate = '0 0 0';
+            });
+            void slide.offsetWidth;
+            collapseTimer = setTimeout(() => {
+                slide.classList.remove('expanded');
+                slide.querySelectorAll('.mod-skill, .mod-peer').forEach((el) => {
+                    el.style.animation = '';
+                    el.style.translate = '';
+                });
+                collapseTimer = null;
+            }, 32);
+            return;
+        }
+
+        slide.querySelectorAll('.mod-skill, .mod-peer').forEach((el) => {
+            el.style.animation = '';
+            el.style.translate = '';
+        });
+        slide.classList.add('expanded');
+        slide.classList.toggle('expanded-all', next === 2);
+        if (!slide.classList.contains('is-floating')) {
+            floatTimer = setTimeout(() => {
+                tuneFloat();
+                slide.classList.add('is-floating');
+                stopFollow();
+                floatRaf = requestAnimationFrame(followLinks);
+                floatTimer = null;
+            }, 780);
+        }
+        if (!svg.firstChild) requestAnimationFrame(() => requestAnimationFrame(drawLinks));
+    };
+
+    // 右键：三张卡 → 短片 → 短片放完回到三张卡 → 再揭网格。全部揭开后才翻页。离开这页时不缩回。
+    const film = document.getElementById('skillFilm');
+    const filmPlay = document.getElementById('filmPlay');
+    const filmSeek = document.getElementById('filmSeek');
+    const filmNow = document.getElementById('filmNow');
+    const filmDur = document.getElementById('filmDur');
+    let filmPhase = 'pending';
+    let filmScrub = false;
+    const filmClock = (s) => {
+        if (!isFinite(s)) return '0:00';
+        const m = Math.floor(s / 60);
+        const ss = Math.floor(s % 60);
+        return m + ':' + String(ss).padStart(2, '0');
+    };
+    const showFilm = () => {
+        filmPhase = 'playing';
+        slide.classList.add('show-film');
+        film.currentTime = 0;
+        if (filmSeek) filmSeek.value = '0';
+        if (filmNow) filmNow.textContent = '0:00';
+        const playing = film.play();
+        if (playing && playing.catch) playing.catch(() => {});
+    };
+    const hideFilm = (phase) => {
+        filmPhase = phase;
+        film.pause();
+        slide.classList.remove('show-film');
+    };
+    if (film) {
+        film.addEventListener('ended', () => {
+            if (filmPhase === 'playing') hideFilm('done');
+        });
+        film.addEventListener('play', () => { if (filmPlay) filmPlay.textContent = '暂停'; });
+        film.addEventListener('pause', () => { if (filmPlay) filmPlay.textContent = '播放'; });
+        film.addEventListener('loadedmetadata', () => {
+            if (filmDur) filmDur.textContent = filmClock(film.duration);
+        });
+        film.addEventListener('timeupdate', () => {
+            if (filmDur) filmDur.textContent = filmClock(film.duration);
+            if (filmNow) filmNow.textContent = filmClock(film.currentTime);
+            if (filmScrub || !film.duration || !filmSeek) return;
+            filmSeek.value = String(Math.round(film.currentTime / film.duration * 1000));
+        });
+        if (filmPlay) {
+            filmPlay.addEventListener('click', () => {
+                if (film.paused) {
+                    const playing = film.play();
+                    if (playing && playing.catch) playing.catch(() => {});
+                } else {
+                    film.pause();
+                }
+            });
+        }
+        if (filmSeek) {
+            filmSeek.addEventListener('pointerdown', () => { filmScrub = true; });
+            filmSeek.addEventListener('pointerup', () => { filmScrub = false; });
+            filmSeek.addEventListener('input', () => {
+                if (!film.duration) return;
+                film.currentTime = (Number(filmSeek.value) / 1000) * film.duration;
+            });
+        }
+        const filmBox = slide.querySelector('.film');
+        if (filmBox) filmBox.addEventListener('keydown', (e) => e.stopPropagation());
+    }
+    slide.modForward = () => {
+        if (film && filmPhase === 'pending') {
+            showFilm();
+            return true;
+        }
+        if (film && filmPhase === 'playing') {
+            hideFilm('done');
+            return true;
+        }
+        if (step >= 2) {
+            if (!slide.classList.contains('show-dc')) {
+                slide.classList.add('show-dc');
+                return true;
+            }
+            return false;
+        }
+        setStep(step + 1);
+        return true;
+    };
+    slide.modBack = () => {
+        if (film && filmPhase === 'playing') {
+            hideFilm('pending');
+            return true;
+        }
+        if (slide.classList.contains('show-dc')) {
+            slide.classList.remove('show-dc');
+            return true;
+        }
+        if (step <= 0) return false;
+        setStep(step - 1);
+        return true;
+    };
+})();
+
+
+(function setupWhyWords() {
+    const slide = document.getElementById('whySlide');
+    const btn = document.getElementById('whyToggle');
+    const back = document.getElementById('whyBack');
+    const entry = document.getElementById('whyEntry');
+    if (!slide || !btn) return;
+    const paint = (on) => {
+        slide.classList.toggle('show-words', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.textContent = on ? '返回' : '详情';
+    };
+    btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        paint(!slide.classList.contains('show-words'));
+    });
+    if (back) back.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (deck) deck.returnFromWhy();
+    });
+    if (entry) entry.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (deck) deck.openWhy();
+    });
+})();
+
+
+let deck;
+try { new Editor(); } catch (err) { console.error(err); }
+deck = new SlidePresentation();
+
+(function setupCaseWalk() {
+    const slide = document.getElementById('caseSlide');
+    if (!slide) return;
+    const tagBits = () => {
+        slide.querySelectorAll('.scene .bit').forEach((bit) => {
+            const label = ((bit.querySelector('i') || {}).textContent || '').trim();
+            let kind = '';
+            if (label === '自动化') kind = 'auto';
+            else if (label === '项目规则') kind = 'rule';
+            else if (label.indexOf('skill') === 0) kind = 'skill';
+            else if (label === '连接器') kind = 'link';
+            if (kind) bit.setAttribute('data-kind', kind);
+        });
+    };
+    const levels = ['show-auto', 'show-rest', 'show-mod', 'show-rule', 'show-env'];
+    let step = 0;
+    const paint = () => {
+        tagBits();
+        levels.forEach((name, i) => slide.classList.toggle(name, i < step));
+    };
+    slide.modForward = () => {
+        if (step >= 5) return false;
+        step += 1;
+        paint();
+        return true;
+    };
+    slide.modBack = () => {
+        if (step <= 0) return false;
+        step -= 1;
+        paint();
+        return true;
+    };
+})();
+
+(function setupCutFilm() {
+    const film = document.getElementById('cutFilm');
+    const play = document.getElementById('cutPlay');
+    const seek = document.getElementById('cutSeek');
+    const now = document.getElementById('cutNow');
+    const dur = document.getElementById('cutDur');
+    const box = document.querySelector('#cutSlide .film');
+    if (!film) return;
+    let scrub = false;
+    const clock = (s) => {
+        if (!isFinite(s)) return '0:00';
+        const m = Math.floor(s / 60);
+        const ss = Math.floor(s % 60);
+        return m + ':' + String(ss).padStart(2, '0');
+    };
+    film.addEventListener('play', () => { if (play) play.textContent = '暂停'; });
+    film.addEventListener('pause', () => { if (play) play.textContent = '播放'; });
+    film.addEventListener('loadedmetadata', () => { if (dur) dur.textContent = clock(film.duration); });
+    film.addEventListener('timeupdate', () => {
+        if (dur) dur.textContent = clock(film.duration);
+        if (now) now.textContent = clock(film.currentTime);
+        if (scrub || !film.duration || !seek) return;
+        seek.value = String(Math.round(film.currentTime / film.duration * 1000));
+    });
+    if (play) {
+        play.addEventListener('click', () => {
+            if (film.paused) {
+                const playing = film.play();
+                if (playing && playing.catch) playing.catch(() => {});
+            } else {
+                film.pause();
+            }
+        });
+    }
+    if (seek) {
+        seek.addEventListener('pointerdown', () => { scrub = true; });
+        seek.addEventListener('pointerup', () => { scrub = false; });
+        seek.addEventListener('input', () => {
+            if (!film.duration) return;
+            film.currentTime = (Number(seek.value) / 1000) * film.duration;
+        });
+    }
+    if (box) box.addEventListener('keydown', (e) => e.stopPropagation());
+})();
+
+(function setupEndFilm() {
+    const slide = document.getElementById('endLine');
+    const film = document.getElementById('endFilm');
+    const play = document.getElementById('endPlay');
+    const seek = document.getElementById('endSeek');
+    const now = document.getElementById('endNow');
+    const dur = document.getElementById('endDur');
+    const box = slide ? slide.querySelector('.film') : null;
+    if (!slide || !film) return;
+    let scrub = false;
+    const clock = (s) => {
+        if (!isFinite(s)) return '0:00';
+        const m = Math.floor(s / 60);
+        const ss = Math.floor(s % 60);
+        return m + ':' + String(ss).padStart(2, '0');
+    };
+    film.addEventListener('play', () => { if (play) play.textContent = '暂停'; });
+    film.addEventListener('pause', () => { if (play) play.textContent = '播放'; });
+    film.addEventListener('loadedmetadata', () => { if (dur) dur.textContent = clock(film.duration); });
+    film.addEventListener('timeupdate', () => {
+        if (dur) dur.textContent = clock(film.duration);
+        if (now) now.textContent = clock(film.currentTime);
+        if (scrub || !film.duration || !seek) return;
+        seek.value = String(Math.round(film.currentTime / film.duration * 1000));
+    });
+    if (play) {
+        play.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (film.paused) {
+                const playing = film.play();
+                if (playing && playing.catch) playing.catch(() => {});
+            } else {
+                film.pause();
+            }
+        });
+    }
+    if (seek) {
+        seek.addEventListener('pointerdown', () => { scrub = true; });
+        seek.addEventListener('pointerup', () => { scrub = false; });
+        seek.addEventListener('input', () => {
+            if (!film.duration) return;
+            film.currentTime = (Number(seek.value) / 1000) * film.duration;
+        });
+    }
+    if (box) box.addEventListener('keydown', (e) => e.stopPropagation());
+    slide.modForward = () => {
+        if (slide.classList.contains('show-demo')) return false;
+        slide.classList.add('show-demo');
+        film.currentTime = 0;
+        const playing = film.play();
+        if (playing && playing.catch) playing.catch(() => {});
+        return true;
+    };
+    slide.modBack = () => {
+        if (!slide.classList.contains('show-demo')) return false;
+        slide.classList.remove('show-demo');
+        film.pause();
+        return true;
+    };
+})();
+</script>
+
+
+</body></html>

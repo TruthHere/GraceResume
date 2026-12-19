@@ -452,6 +452,22 @@ body[data-lang="en"] section h2 {
   opacity: 1;
 }
 
+.products-nav-aside {
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 400;
+}
+
+.products-nav-aside .product-link {
+  display: inline;
+  font-size: inherit;
+  font-weight: 500;
+}
+
+.products-nav-list .products-nav-aside a::after {
+  content: none;
+}
+
 .job,
 .edu-item {
   margin-bottom: 2.1rem;
@@ -905,6 +921,11 @@ footer {
     font-size: inherit;
     font-weight: 400;
     color: var(--muted) !important;
+  }
+
+  .products-nav-aside {
+    font-size: inherit;
+    color: var(--muted);
   }
 
   section {
