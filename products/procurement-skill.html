@@ -7,15 +7,17 @@
   <meta name="color-scheme" content="light" />
   <title>供应商管理 Skill · Grace He</title>
   <style>
-    html{background:#f5f5f4;color-scheme:light}body{margin:0;background:#f5f5f4;color:#1c1c1c;-webkit-text-size-adjust:100%}.product-page{max-width:720px;margin:0 auto;padding:2.5rem 1.5rem 4rem;min-height:100vh}
+    html{background:#f5f5f4;color-scheme:light}body{margin:0;background:#f5f5f4;color:#1c1c1c;-webkit-text-size-adjust:100%}.product-page{max-width:720px;margin:0 auto;padding:2.5rem 1.5rem 4rem;min-height:100vh}.product-case-demo,.product-case-demo .product-demo-frame,.product-case-demo .product-demo-screen--wide{width:100%}.product-demo-screen{background:#e8eef1;position:relative;overflow:hidden}.product-demo-screen--wide{aspect-ratio:16/9}.product-demo-screen.video-lazy{display:grid;grid-template-columns:1fr;width:100%}.video-lazy .video-poster{display:block;width:100%;height:auto;background:#e8eef1;grid-area:1/1}
   </style>
   <link rel="stylesheet" href="../css/critical.css?v=2" />
+  <link rel="preload" href="../assets/vendor-promo-poster.jpg" as="image" />
+  <link rel="preload" href="../assets/vendor-promo.mp4" as="fetch" type="video/mp4" crossorigin />
   <link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../assets/fonts/noto-serif-sc-subset.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="../css/fonts-inter.css?v=1" />
   <link rel="stylesheet" href="../css/fonts-noto.css?v=4" />
   <link rel="stylesheet" href="../css/style.css?v=25" />
-  <link rel="stylesheet" href="../css/product.css?v=36" />
+  <link rel="stylesheet" href="../css/product.css?v=37" />
   <script src="../js/page-path.js?v=1"></script>
   <link rel="stylesheet" href="../css/layout-overrides.css?v=2" />
   <script src="../js/load-dev-tools.js?v=1"></script>
@@ -36,44 +38,77 @@
     <a href="../index.html" class="back-link" data-zh="← 返回简历" data-en="← Back to Resume">← 返回简历</a>
     <header class="product-header">
       <h1 data-zh="供应商管理 Skill" data-en="Supplier Management Skill">供应商管理 Skill</h1>
-      <p class="product-tag">Vibe Coding · Cursor Agent Skill</p>
+      <p class="product-tag zh-only">Vibe Coding · Cursor Agent Skill · HTML 演示稿</p>
+      <p class="product-tag en-only">Vibe Coding · Cursor Agent Skill · HTML Deck</p>
       <div class="product-meta">
         <span>Cursor Skill</span>
         <span data-zh="工程项目管理提效" data-en="PM Efficiency">工程项目管理提效</span>
         <span data-zh="AI 辅助办公" data-en="AI-Assisted Office Work">AI 辅助办公</span>
+        <span data-zh="交互演示稿" data-en="Interactive Deck">交互演示稿</span>
+        <span data-zh="宣传视频" data-en="Promo Video">宣传视频</span>
       </div>
       <p class="product-repo zh-only">采购包履约、请款、变更与出账预测的完整代码及说明，已公开于 <a class="product-link" href="https://github.com/TruthHere/PMskill_VendorMngmt/tree/main" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>。</p>
       <p class="product-repo en-only">The full source and notes — package fulfillment, claims, changes, and the cash-out forecast — are published in this <a class="product-link" href="https://github.com/TruthHere/PMskill_VendorMngmt/tree/main" target="_blank" rel="noopener noreferrer">GitHub repository</a>.</p>
     </header>
 
-    <div class="product-story">
-      <section class="product-story-block">
-        <p class="product-story-label">Why</p>
-        <h2 class="product-story-lead zh-only">直采包一多，询价、下单、请款、变更全散在邮件和表格里。下一笔该请了、这个月还要付多少，靠人记。</h2>
-        <h2 class="product-story-lead en-only">Once direct-procurement packages pile up, quotes, orders, claims, and changes live in email and spreadsheets. The next claim, and what is still due this month, depends on someone remembering.</h2>
-        <p class="zh-only">大型项目里采购包众多，付款节点细、变更也频繁且常有互相关联。正式往来都在邮件里，台账靠 Excel 手工维护。人一忙，容易漏请款、漏跟变更，也说不清未来几个月供应商侧还要出多少账。我要的不是再开一套申报系统，而是跟着现在写信、抄送的习惯，把该记的账和该提醒的节点接住。</p>
-        <p class="en-only">On large projects there are many procurement packages, payment milestones are fine-grained, and changes are frequent and often tied to each other. Formal correspondence stays in email; the register is still maintained by hand in Excel. When the week gets busy, a claim gets missed, a change stalls, and nobody can say how much is still due to vendors over the coming months. I did not need another submission portal. I needed something that follows the existing habit — write the email, copy the project address — and keeps the register and the reminders.</p>
-      </section>
+    <div class="product-case-layout">
+      <div class="product-story product-story--case-row">
+        <section class="product-story-block">
+          <p class="product-story-label">Why</p>
+          <h2 class="product-story-lead zh-only">直采包一多，询价、下单、请款、变更全散在邮件和表格里。下一笔该请了、这个月还要付多少，靠人记。</h2>
+          <h2 class="product-story-lead en-only">Once direct-procurement packages pile up, quotes, orders, claims, and changes live in email and spreadsheets. The next claim, and what is still due this month, depends on someone remembering.</h2>
+          <p class="zh-only">大型项目里采购包众多，付款节点细、变更也频繁且常有互相关联。正式往来都在邮件里，台账靠 Excel 手工维护。人一忙，容易漏请款、漏跟变更，也说不清未来几个月供应商侧还要出多少账。我要的不是再开一套申报系统，而是跟着现在写信、抄送的习惯，把该记的账和该提醒的节点接住。</p>
+          <p class="en-only">On large projects there are many procurement packages, payment milestones are fine-grained, and changes are frequent and often tied to each other. Formal correspondence stays in email; the register is still maintained by hand in Excel. When the week gets busy, a claim gets missed, a change stalls, and nobody can say how much is still due to vendors over the coming months. I did not need another submission portal. I needed something that follows the existing habit — write the email, copy the project address — and keeps the register and the reminders.</p>
+        </section>
 
-      <section class="product-story-block">
-        <p class="product-story-label">What</p>
-        <h2 class="product-story-lead zh-only">一套跟着邮件走的供应商管理技能：人继续写信，系统在后面分拣、记账、提醒。</h2>
-        <h2 class="product-story-lead en-only">A supplier-management skill that follows the mail: people keep writing emails; the system sorts, records, and reminds behind them.</h2>
-        <p class="zh-only">每个项目绑一个专用邮箱，各方正式往来抄送即可。收到的信先分类，再分别推进建项、采购包履约、请款和变更。过程中留下采购包状态台账、履约条件卡片、关键节点时间线、请款申请页、变更台账，以及按月的供应商出账预测和项目通讯录。请款只有客户批复才计入已请；变更和主台账分开记；出账预测只读上游，不改账。</p>
-        <p class="en-only">Each project is tied to a dedicated mailbox; formal mail is copied there. Incoming mail is sorted first, then routed into project setup, package fulfillment, claims, or changes. Along the way it keeps a package status register, a fulfillment card, a milestone timeline, a claim form, a change log, a monthly vendor cash-out forecast, and a project directory. A claim counts as requested only after client approval. Changes stay off the main register. The cash-out forecast only reads upstream records — it does not rewrite them.</p>
-      </section>
+        <section class="product-story-block">
+          <p class="product-story-label">What</p>
+          <h2 class="product-story-lead zh-only">一套跟着邮件走的供应商管理技能：人继续写信，系统在后面分拣、记账、提醒。</h2>
+          <h2 class="product-story-lead en-only">A supplier-management skill that follows the mail: people keep writing emails; the system sorts, records, and reminds behind them.</h2>
+          <p class="zh-only">每个项目绑一个专用邮箱，各方正式往来抄送即可。收到的信先分类，再分别推进建项、采购包履约、请款和变更。过程中留下采购包状态台账、履约条件卡片、关键节点时间线、请款申请页、变更台账，以及按月的供应商出账预测和项目通讯录。请款只有客户批复才计入已请；变更和主台账分开记；出账预测只读上游，不改账。</p>
+          <p class="en-only">Each project is tied to a dedicated mailbox; formal mail is copied there. Incoming mail is sorted first, then routed into project setup, package fulfillment, claims, or changes. Along the way it keeps a package status register, a fulfillment card, a milestone timeline, a claim form, a change log, a monthly vendor cash-out forecast, and a project directory. A claim counts as requested only after client approval. Changes stay off the main register. The cash-out forecast only reads upstream records — it does not rewrite them.</p>
+        </section>
 
-      <section class="product-story-block">
-        <p class="product-story-label">How</p>
-        <h2 class="product-story-lead zh-only">把岗位上反复做的判断写成规则，用 Cursor 做成能在项目里反复调用的 Skill。</h2>
-        <h2 class="product-story-lead en-only">Turned the judgments I repeat on the job into rules, then built them with Cursor into a skill the project can call again.</h2>
-        <p class="zh-only">我先按真实工作流切开：建项目、建采购包、请款、变更各管一段，谁先谁后单独写成编排说明。邮件是入口，不要求同事改掉写信的习惯。每一段只写自己的账——请款不改定付款比例，变更不改主台账，现金流不猜缺日期的金额。没有编程背景，用 Cursor 把这些规则做成可反复调用的技能，在项目文件夹里直接跑。</p>
-        <p class="en-only">I split the real workflow first: project setup, package creation, claims, and changes each own one stretch, with a separate note on what runs before what. Email stays the front door, so colleagues do not have to change how they write. Each stretch only writes its own record — claims do not reset payment splits, changes do not touch the main register, and the cash forecast does not guess amounts when a date is missing. With no programming background, I built those rules in Cursor into a skill that runs inside the project folder.</p>
-        <p class="product-story-highlight zh-only">按现有邮件习惯接入，不另起一套流程。仍在真实项目场景里打磨。</p>
-        <p class="product-story-highlight en-only">It plugs into the existing email habit instead of a new process. Still being refined on live project work.</p>
+        <section class="product-story-block">
+          <p class="product-story-label">How</p>
+          <h2 class="product-story-lead zh-only">把岗位上反复做的判断写成规则，用 Cursor 做成能在项目里反复调用的 Skill。</h2>
+          <h2 class="product-story-lead en-only">Turned the judgments I repeat on the job into rules, then built them with Cursor into a skill the project can call again.</h2>
+          <p class="zh-only">我先按真实工作流切开：建项目、建采购包、请款、变更各管一段，谁先谁后单独写成编排说明。邮件是入口，不要求同事改掉写信的习惯。每一段只写自己的账——请款不改定付款比例，变更不改主台账，现金流不猜缺日期的金额。没有编程背景，用 Cursor 把这些规则做成可反复调用的技能，在项目文件夹里直接跑。</p>
+          <p class="en-only">I split the real workflow first: project setup, package creation, claims, and changes each own one stretch, with a separate note on what runs before what. Email stays the front door, so colleagues do not have to change how they write. Each stretch only writes its own record — claims do not reset payment splits, changes do not touch the main register, and the cash forecast does not guess amounts when a date is missing. With no programming background, I built those rules in Cursor into a skill that runs inside the project folder.</p>
+          <p class="product-story-highlight zh-only">按现有邮件习惯接入，不另起一套流程。仍在真实项目场景里打磨。</p>
+          <p class="product-story-highlight en-only">It plugs into the existing email habit instead of a new process. Still being refined on live project work.</p>
+        </section>
+      </div>
+
+      <aside class="product-case-demo" aria-label="Product promo">
+        <div class="product-demo-frame">
+          <div class="product-demo-screen product-demo-screen--wide video-lazy" data-video-src="../assets/vendor-promo.mp4">
+            <img class="video-poster" src="../assets/vendor-promo-poster.jpg" alt="" width="1280" height="720" decoding="async" fetchpriority="high" />
+            <video playsinline="" webkit-playsinline="" loop="" preload="none" aria-label="Supplier Management promo video"></video>
+            <button type="button" class="video-play-btn">
+              <span class="zh-only">点击播放宣传视频</span>
+              <span class="en-only">Tap to play promo</span>
+            </button>
+          </div>
+        </div>
+        <p class="product-demo-caption zh-only">宣传视频：邮件习惯不变，Skill 在后面分拣、记账、提醒</p>
+        <p class="product-demo-caption en-only">Promo: keep the email habit — the skill sorts, records, and reminds behind it</p>
+      </aside>
+
+      <section class="product-deck-entry" aria-labelledby="deck-entry-title">
+        <p class="product-story-label" data-zh="交互演示" data-en="Interactive Deck">交互演示</p>
+        <h2 id="deck-entry-title" class="product-deck-entry__title zh-only">完整 HTML 演示稿：从痛点、模块设计到成片回顾</h2>
+        <h2 class="product-deck-entry__title en-only">Full interactive HTML deck — from pain points and module design to cut reviews</h2>
+        <p class="product-deck-entry__body zh-only">演示稿按 16:9 舞台呈现，内含宣传短片、阶段成片与关键模块说明。适合全屏浏览，方向键或触控即可翻页。</p>
+        <p class="product-deck-entry__body en-only">A 16:9 stage deck with the promo film, earlier cut reviews, and the key module story. Best viewed full screen — arrow keys or touch to move between slides.</p>
+        <a class="product-deck-cta" href="procurement-skill-deck.html" target="_blank" rel="noopener noreferrer">
+          <span class="zh-only">打开交互演示稿</span>
+          <span class="en-only">Open interactive deck</span>
+        </a>
       </section>
     </div>
   </article>
   <script src="../js/main.js?v=3"></script>
+  <script src="../js/video-lazy.js?v=7"></script>
 </body>
 </html>
